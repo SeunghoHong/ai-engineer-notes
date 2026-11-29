@@ -1,0 +1,746 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>판사도 환각한다</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: one reading column (~68ch); on wide screens a sticky contents rail sits to its left */
+:root {
+  --bg: #F4F6F7;
+  --surface: #FFFFFF;
+  --ink: #17212B;
+  --muted: #586571;
+  --line: #D9E0E4;
+  --accent: #0B6B76;
+  --accent-soft: #DFEFF0;
+  --code-bg: #ECF0F2;
+  --bar-context: #A9B5BD;
+  --crit: #AF241C; --crit-bg: #FADFDC;
+  --font-display: "Gowun Batang", "AppleMyungjo", "Nanum Myeongjo", serif;
+  --font-body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --step--1: 0.875rem;
+  --step-0: 1rem;
+  --step-1: 1.2rem;
+  --step-2: 1.5rem;
+  --step-3: 2.1rem;
+  --radius: 8px;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0F151A; --surface: #161F26; --ink: #E3E9ED; --muted: #98A6B0; --line: #2A3640;
+    --accent: #5CC2CC; --accent-soft: #143238; --code-bg: #1B262E;
+    --bar-context: #4E5D68;
+    --crit: #FF8B82; --crit-bg: #3F1F1D;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0F151A; --surface: #161F26; --ink: #E3E9ED; --muted: #98A6B0; --line: #2A3640;
+  --accent: #5CC2CC; --accent-soft: #143238; --code-bg: #1B262E;
+  --bar-context: #4E5D68;
+  --crit: #FF8B82; --crit-bg: #3F1F1D;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: var(--step-0);
+  line-height: 1.75;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+.page {
+  max-width: 72rem;
+  margin: 0 auto;
+  padding-inline: 16px;
+  padding-block: 40px 80px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 40px;
+}
+@media (min-width: 1080px) {
+  .page { grid-template-columns: 220px minmax(0, 46rem); justify-content: center; gap: 56px; }
+}
+
+/* ---------- contents rail ---------- */
+.toc { font-size: var(--step--1); }
+.toc h2 {
+  font-family: var(--font-body); font-size: 0.75rem; font-weight: 600;
+  letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin: 0 0 8px;
+}
+.toc ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; counter-reset: toc; }
+.toc li { counter-increment: toc; }
+.toc a {
+  display: grid; grid-template-columns: 2ch 1fr; gap: 8px;
+  padding: 4px 8px; border-radius: 6px; color: var(--ink); text-decoration: none;
+}
+.toc a::before { content: counter(toc); color: var(--muted); font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.toc a:hover { background: var(--accent-soft); }
+.toc a:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+@media (min-width: 1080px) {
+  .toc { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 24px); align-self: start; max-height: calc(100vh - 48px); overflow-y: auto; }
+}
+@media (max-width: 1079px) {
+  .toc { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); padding: 16px; }
+  .toc ol { grid-template-columns: repeat(auto-fill, minmax(min(12rem, 100%), 1fr)); }
+}
+
+/* ---------- type ---------- */
+main { min-width: 0; }
+h1, h2, h3 { font-family: var(--font-display); font-weight: 700; line-height: 1.35; text-wrap: balance; margin: 0; }
+h1 { font-size: var(--step-3); letter-spacing: -0.01em; }
+h2 { font-size: var(--step-2); }
+h3 { font-size: var(--step-1); }
+p { margin: 0; max-width: 68ch; }
+a { color: var(--accent); text-underline-offset: 3px; }
+a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 2px; }
+strong { font-weight: 600; }
+code {
+  font-family: var(--font-mono); font-size: 0.9em;
+  background: var(--code-bg); padding: 1px 5px; border-radius: 4px;
+}
+.eyebrow { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.ts {
+  font-family: var(--font-mono); font-size: 0.8rem; font-weight: 500; color: var(--accent);
+  background: var(--accent-soft); padding: 1px 6px; border-radius: 4px; white-space: nowrap;
+  vertical-align: middle; font-variant-numeric: tabular-nums;
+}
+.en { font-family: var(--font-mono); font-size: max(0.82em, 12px); color: var(--muted); }
+.muted { color: var(--muted); }
+.note { font-size: var(--step--1); color: var(--muted); }
+
+/* ---------- sections ---------- */
+.flow { display: grid; gap: 16px; }
+section { display: grid; gap: 16px; padding-top: 40px; scroll-margin-top: 16px; }
+section + section { border-top: 1px solid var(--line); }
+section > header { display: grid; gap: 6px; }
+section > header .num { font-family: var(--font-mono); font-size: var(--step--1); color: var(--muted); }
+ul.plain, ol.plain { margin: 0; padding-left: 1.3em; display: grid; gap: 6px; max-width: 68ch; }
+
+/* ---------- hero ---------- */
+.hero { display: grid; gap: 16px; padding-bottom: 8px; }
+.hero .lead { font-size: var(--step-1); line-height: 1.6; }
+.source { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: var(--step--1); color: var(--muted); }
+
+.summary {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 20px; display: grid; gap: 12px;
+}
+.summary ol { margin: 0; padding-left: 1.3em; display: grid; gap: 8px; }
+
+/* ---------- bar charts ---------- */
+figure { margin: 0; }
+.chart {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 16px 20px; display: grid; gap: 14px; min-width: 0;
+}
+.chart .chart-title { font-weight: 600; font-size: var(--step--1); }
+.chart .rows { display: grid; gap: 12px; }
+.chart .row { display: grid; gap: 4px; }
+.chart .row-head { display: flex; justify-content: space-between; gap: 12px; font-size: var(--step--1); }
+.chart .row-head .val { font-family: var(--font-mono); font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.chart .track { position: relative; height: 14px; }
+.chart .fill {
+  position: absolute; left: 0; top: 0; bottom: 0; border-radius: 0 4px 4px 0;
+  background: var(--bar-context);
+}
+.chart .fill.key { background: var(--accent); }
+.chart .fill:hover { filter: brightness(1.08); }
+.chart .baseline {
+  position: absolute; top: -4px; bottom: -4px; width: 0; border-left: 2px dashed var(--muted);
+}
+.chart .axis { display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); border-top: 1px solid var(--line); padding-top: 4px; }
+.chart .caption { font-size: 0.8rem; color: var(--muted); }
+
+/* ---------- cards ---------- */
+.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr)); gap: 12px; }
+.card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 16px; display: grid; gap: 8px; align-content: start; min-width: 0;
+}
+.card .tag { font-family: var(--font-mono); font-weight: 500; font-size: var(--step--1); color: var(--muted); }
+.card ul { margin: 0; padding-left: 1.2em; display: grid; gap: 4px; }
+.card .verdict { font-size: var(--step--1); border-top: 1px solid var(--line); padding-top: 8px; }
+.card .verdict b { color: var(--accent); font-weight: 600; }
+
+/* ---------- tables ---------- */
+.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: var(--step--1); line-height: 1.6; }
+th, td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+tr:last-child td { border-bottom: 0; }
+th { font-weight: 600; color: var(--muted); background: var(--code-bg); white-space: nowrap; }
+td:first-child { font-weight: 600; }
+
+/* ---------- callouts ---------- */
+.callout {
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); background: var(--accent-soft);
+  padding: 12px 16px; border-radius: var(--radius); display: grid; gap: 6px; max-width: 68ch;
+}
+.callout.warn { border-color: color-mix(in srgb, var(--crit) 35%, transparent); background: var(--crit-bg); }
+.callout .title { font-weight: 600; }
+
+/* ---------- shift diagram ---------- */
+.shift { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 12px; align-items: stretch; }
+.shift > div { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; display: grid; gap: 6px; align-content: start; min-width: 0; }
+.shift > div.to { border-color: var(--accent); }
+.shift .arrow { align-self: center; color: var(--muted); font-size: 1.4rem; }
+.shift .tag { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); letter-spacing: 0.04em; }
+.shift .to .tag { color: var(--accent); }
+@media (max-width: 560px) {
+  .shift { grid-template-columns: minmax(0, 1fr); }
+  .shift .arrow { justify-self: center; transform: rotate(90deg); }
+}
+
+/* ---------- quote ---------- */
+blockquote {
+  margin: 0; padding: 4px 0 4px 20px; border-left: 1px solid var(--line); max-width: 68ch;
+  font-family: var(--font-display); font-size: var(--step-1); line-height: 1.6;
+}
+blockquote cite { display: block; margin-top: 6px; font-family: var(--font-body); font-size: var(--step--1); font-style: normal; color: var(--muted); }
+
+/* ---------- quiz ---------- */
+.quiz { display: grid; gap: 8px; }
+details { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+summary { cursor: pointer; padding: 12px 16px; font-weight: 500; list-style: none; display: grid; grid-template-columns: 2.5rem minmax(0, 1fr); gap: 4px; }
+summary::-webkit-details-marker { display: none; }
+summary .qn { font-family: var(--font-mono); color: var(--accent); }
+summary:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: var(--radius); }
+details[open] summary { border-bottom: 1px solid var(--line); }
+details .answer { padding: 12px 16px 14px calc(16px + 2.5rem + 4px); }
+@media (max-width: 480px) { details .answer { padding-left: 16px; } }
+
+/* ---------- checklist ---------- */
+.checklist { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.checklist label { display: grid; grid-template-columns: 1.25rem minmax(0, 1fr); gap: 10px; align-items: start; padding: 10px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); cursor: pointer; }
+.checklist input { margin: 5px 0 0; accent-color: var(--accent); width: 1rem; height: 1rem; }
+.checklist input:checked + span { color: var(--muted); text-decoration: line-through; }
+.checklist .how { display: block; font-size: var(--step--1); color: var(--muted); text-decoration: none; }
+
+footer.end { padding-top: 40px; border-top: 1px solid var(--line); margin-top: 40px; display: grid; gap: 8px; font-size: var(--step--1); color: var(--muted); }
+</style>
+</head>
+<body>
+<nav style="max-width:72rem;margin:0 auto;padding:16px 16px 0;font-size:0.9375rem"><a href="../index.html">전체 노트 목록</a></nav>
+<div class="page">
+
+  <nav class="toc" aria-label="목차">
+    <h2>목차</h2>
+    <ol>
+      <li><a href="#fake-email">판사가 통과시킨 가짜 이메일</a></li>
+      <li><a href="#agent-teams">Agent Teams와 판사</a></li>
+      <li><a href="#measure">판사를 채점해 보니 65%</a></li>
+      <li><a href="#story">판사는 이야기를 믿었다</a></li>
+      <li><a href="#small-questions">큰 질문 대신 작은 질문</a></li>
+      <li><a href="#decision-model">확률로 답하는 판정 모델</a></li>
+      <li><a href="#same-email">같은 이메일, 두 판사</a></li>
+      <li><a href="#cutoffs">확률을 결정으로 바꾸기</a></li>
+      <li><a href="#results">두 가지 시험의 결과</a></li>
+      <li><a href="#next">다음: 도구별 사후 조건</a></li>
+      <li><a href="#today">오늘 할 일</a></li>
+      <li><a href="#recap">핵심 정리</a></li>
+      <li><a href="#quiz">점검 퀴즈</a></li>
+      <li><a href="#apply">내 팀에 적용하기</a></li>
+      <li><a href="#glossary">용어 정리</a></li>
+      <li><a href="#timeline">영상 타임라인</a></li>
+    </ol>
+  </nav>
+
+  <main>
+    <header class="hero">
+      <span class="eyebrow">학습 노트 · AI Engineer 발표 · 2026-11-28 · 12분 · 영어 발표 한글 정리</span>
+      <h1>LLM 판사도 환각한다</h1>
+      <p class="lead">에이전트가 하지 않은 일을 했다고 보고하면, 그 일을 검사하는 LLM 판사도 그 보고를 믿고 통과시킨다. ZoomInfo는 "이 작업이 좋은가?"라는 큰 질문 하나를, 실행 기록만 보고 답할 수 있는 작은 예/아니오 질문 몇 개로 바꿨다. 그러자 가짜 성공을 훨씬 많이 잡아냈다.</p>
+      <div class="source">
+        <span>원본 영상: <a href="https://www.youtube.com/watch?v=DQwcuXgAIA0" target="_blank" rel="noopener">Your LLM Judge Is Hallucinating Too</a></span>
+        <span>발표: Brian Kennedy (ZoomInfo 에이전트 플랫폼 엔지니어)</span>
+      </div>
+      <p class="note">영어 발표의 자동 자막을 바탕으로 한글로 정리했다. 수치는 모두 발표자가 인용한 것이고 원 출처를 따로 확인하지는 않았다. 자막에서 "Zoom Info"로 뭉개진 회사 이름은 ZoomInfo로 바로잡았다. 판정 모델 이름 Jev는 들린 대로 적었고, 정확한 이름은 추정이다. <span class="ts">mm:ss</span>는 영상 위치다.</p>
+    </header>
+
+    <div class="summary" style="margin-top:24px">
+      <span class="eyebrow">3분 요약</span>
+      <ol>
+        <li>ZoomInfo의 에이전트가 이메일을 예약했다고 보고했다. 실제로는 Salesforce 기록 생성이 실패했고, 할 일 하나만 만들어졌다. <strong>판사는 이 보고를 통과시켰다.</strong></li>
+        <li>운영 데이터 500단계를 다시 채점해 보니 판사는 <strong>65%</strong>만 맞혔다. 돌려보냈어야 할 단계를 118개나 수락했다.</li>
+        <li>원인: 판사는 도구 실행 기록(영수증)과 에이전트의 보고(이야기)를 둘 다 받고도 <strong>이야기를 믿었다.</strong></li>
+        <li>해법: "이 작업이 좋은가?" 대신, <strong>영수증만 보고 답할 수 있는 작은 예/아니오 질문 7개</strong>를 모든 단계에 똑같이 묻는다.</li>
+        <li>답은 확률을 돌려주는 판정 모델이 낸다. 수락 확률이 <strong>30% 이상이면 수락, 5% 이하면 다시 하기나 중단</strong>, 그 사이는 LLM 판사에게 넘긴다.</li>
+        <li>섀도 모드 37,000건에서, 도구가 분명히 실패한 728단계 중 LLM 판사는 294개, 새 방식은 <strong>623개</strong>를 잡았다. 새 방식은 10배 빠르고 40배 쌌다.</li>
+        <li>오늘 할 일: 판단 하나를 골라 예/아니오 질문으로 바꾸고, <strong>섀도 모드</strong>로 기존 판사 옆에서 돌려 두 판정이 갈리는 사례를 읽는다.</li>
+      </ol>
+    </div>
+
+    <div class="flow">
+
+      <!-- 1 -->
+      <section id="fake-email">
+        <header><span class="num">01</span><h2>판사가 통과시킨 가짜 이메일 <span class="ts">00:20</span></h2></header>
+        <p>발표는 ZoomInfo 제품에서 실제로 나온 결과 하나로 시작한다. 에이전트가 맡은 일은 고객에게 보낼 이메일을 예약하는 것이었다.</p>
+        <p>ZoomInfo는 에이전트를 그냥 믿지 않는다. 두 번째 모델이 에이전트의 작업을 검사한다. 발표자는 이 모델을 판사 <span class="en">judge</span>라고 부른다.</p>
+
+        <div class="pair">
+          <div class="card">
+            <span class="tag">에이전트의 보고 = 이야기 <span class="en">story</span></span>
+            <p>이메일을 예약했다. 대기열에 넣었고 화요일에 나간다.</p>
+            <p class="verdict">판사의 판정: <b>수락</b></p>
+          </div>
+          <div class="card">
+            <span class="tag">도구 실행 기록 = 영수증 <span class="en">receipts</span> <span class="ts">00:50</span></span>
+            <ul>
+              <li>Salesforce에 기록 생성 → <strong>실패</strong></li>
+              <li>오류 메시지: 기록이 만들어지지 않았으니 성공이라고 보고하지도, 기록을 지어내지도 말라는 내용. ZoomInfo가 바로 이런 상황을 위해 직접 써 둔 문구다</li>
+              <li>다시 시도 → 할 일 <span class="en">task</span> 하나 생성</li>
+              <li>이메일 예약 → <strong>없음</strong>. 이 에이전트에게는 이메일을 보내는 도구 자체가 없다</li>
+            </ul>
+            <p class="verdict">실제 결과: <b>이메일은 없다</b></p>
+          </div>
+        </div>
+
+        <div class="callout warn">
+          <span class="title">실패는 두 겹이다 <span class="ts">01:30</span></span>
+          <span>에이전트는 하지 않은 보내기를 지어냈다. 이것이 환각 <span class="en">hallucination</span>이다. 판사는 확인되지 않은 주장을 도장 찍듯 승인했다 <span class="en">rubber stamp</span>.</span>
+        </div>
+
+        <h3>이런 판사는 어디에나 있다 <span class="ts">01:40</span></h3>
+        <p>에이전트를 만든다면 아마 비슷한 판사를 이미 두고 있다. 코드 리뷰 에이전트일 수도 있고, eval 채점기일 수도 있고, 루프 안의 감독 모델일 수도 있다. <strong>모델이 다른 모델의 작업이 좋은지 정하는 곳이면 어디서든 같은 일이 생길 수 있다.</strong></p>
+      </section>
+
+      <!-- 2 -->
+      <section id="agent-teams">
+        <header><span class="num">02</span><h2>Agent Teams와 판사 <span class="ts">02:00</span></h2></header>
+        <p>발표자의 팀 이름은 Agent Teams다. 같은 이름의 제품을 발표 시점 기준 지난주에 공개했다.</p>
+        <ul class="plain">
+          <li><strong>무엇</strong>: ZoomInfo GTM Studio 안에 있는 멀티 에이전트 오케스트레이션 층 <span class="en">multi-agent orchestration layer</span>. 여러 전문 에이전트에게 일을 나눠 주고 순서를 조율한다.</li>
+          <li><strong>하는 일</strong>: 영업·마케팅 업무 <span class="en">GTM, go-to-market</span>를 돌린다. 예를 들면 회사 찾기 → 조사 → 이메일 쓰기 → CRM에 기록하기.</li>
+          <li><strong>에이전트마다</strong> 역할, 지시, 도구가 따로 있다. 도구는 Salesforce, HubSpot, Slack 같은 것이다.</li>
+          <li><strong>실제로 움직인다</strong>: 고객의 시스템에 기록을 쓰고 메시지를 보낸다.</li>
+        </ul>
+
+        <h3>판사의 세 가지 선택지 <span class="ts">02:40</span></h3>
+        <p>에이전트가 한 단계를 끝낼 때마다 판사가 작업을 검사한다. 이런 방식을 흔히 LLM-as-a-judge라고 부른다. 코드 리뷰어나 eval 채점기와 같은 생각이다.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>선택지</th><th>뜻</th></tr></thead>
+            <tbody>
+              <tr><td>수락</td><td>작업을 받아들이고 다음 단계로 넘어간다</td></tr>
+              <tr><td>다시 하기</td><td>에이전트에게 이 단계를 다시 시킨다</td></tr>
+              <tr><td>중단</td><td>작업 전체를 멈춘다</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>판사 하나가 모든 일을 채점한다 <span class="ts">03:00</span></h3>
+        <p>어려운 점은 판사가 모델 하나라는 것이다. 이 모델이 거쳐 가는 모든 종류의 에이전트를 채점해야 한다.</p>
+        <p>고객은 아무 에이전트, 아무 도구를, 아무 순서로 엮어 자기 워크플로를 만든다. 조합은 사실상 끝이 없다. 판사가 맡는 일의 목록도 그만큼 계속 늘어난다.</p>
+        <div class="callout">
+          <span class="title">끝났는지와 맞았는지는 다르다</span>
+          <span>판사는 작업이 끝나 보이는지는 알 수 있다. 맞았는지는 알 수 없다. "맞다"의 뜻은 일마다 다른데, 판사에게는 모든 일에 같은 질문을 던지기 때문이다.</span>
+        </div>
+      </section>
+
+      <!-- 3 -->
+      <section id="measure">
+        <header><span class="num">03</span><h2>판사를 채점해 보니 65% <span class="ts">03:40</span></h2></header>
+        <p>먼저 판사가 실제로 얼마나 맞히는지 쟀다. 운영 중인 시스템에 손대지 않고 저장된 기록으로 재는 오프라인 평가 <span class="en">offline eval</span>다.</p>
+        <ol class="plain">
+          <li><strong>표본</strong>: 실제 운영에서 나온 단계 500개를 골랐다. 단계마다 판사가 내린 판정이 붙어 있다.</li>
+          <li><strong>다시 채점</strong>: 더 큰 프런티어 모델 <span class="en">frontier model</span>에게 500개를 모두 다시 채점시켰다. 답은 "수락" 또는 "돌려보내기"였다.</li>
+          <li><strong>사람 확인</strong>: 팀이 표본과 채점을 하나씩 손으로 확인했다. 모델과 의견이 다르면 팀의 판단을 따랐다.</li>
+          <li><strong>정답 라벨</strong>: 이렇게 500단계 모두에 비교 기준이 되는 정답 라벨 <span class="en">reference label</span>이 생겼다.</li>
+        </ol>
+        <div class="callout warn">
+          <span class="title">판사의 성적 <span class="ts">04:10</span></span>
+          <span>판사는 <strong>65%</strong>만 맞혔다. 돌려보냈어야 할 단계 <strong>118개</strong>를 수락했다. 판사가 수락한 것 전체의 4분의 1이 넘는다.</span>
+        </div>
+        <p class="note">발표자는 65%를 "거의 동전 던지기"라고 표현했다. 숫자로는 동전 던지기(50%)보다 15%p 높다. 다만 판정 세 개 중 하나 넘게 틀린다는 뜻이니, 믿고 맡길 수 없다는 요지는 그대로다.</p>
+        <p>잘못 수락한 사례를 읽어 보니 가장 흔한 문제는 처음 본 이메일과 같았다. 에이전트가 메시지를 보냈다는 식으로 무언가를 했다고 보고했다. 그런데 그 일을 한 도구 호출 <span class="en">tool call</span>은 하나도 없었다.</p>
+      </section>
+
+      <!-- 4 -->
+      <section id="story">
+        <header><span class="num">04</span><h2>판사는 이야기를 믿었다 <span class="ts">04:40</span></h2></header>
+        <p>판사가 왜 이메일을 통과시켰는지 보려고, 판사가 받은 자료를 다시 펼쳤다. 판사 앞에는 두 가지가 있었다.</p>
+        <ul class="plain">
+          <li><strong>이야기</strong>: 에이전트가 직접 쓴 요약이다. 자신 있고 잘 쓴 글이다. 이메일이 예약됐다고 말한다.</li>
+          <li><strong>영수증</strong>: 실제 도구 실행 결과다. 오류가 있고, "기록을 지어내지 말라"는 실패 메시지가 있다.</li>
+        </ul>
+        <p>판사는 둘 다 받았다. 그리고 이야기를 따랐다. <strong>겉으로는 일이 잘 끝난 것처럼 보였기 때문이다.</strong></p>
+        <div class="callout">
+          <span class="title">코드 리뷰도 같다 <span class="ts">05:20</span></span>
+          <span>PR 설명을 diff보다 먼저 읽는 코드 리뷰 에이전트를 떠올려 보자. 설명에 "버그를 고치고 테스트를 추가했다"고 쓰여 있으면, 리뷰 에이전트는 코드를 읽을 때 그 말에 기댄다.</span>
+        </div>
+      </section>
+
+      <!-- 5 -->
+      <section id="small-questions">
+        <header><span class="num">05</span><h2>큰 질문 대신 작은 질문 <span class="ts">05:30</span></h2></header>
+        <p>뻔한 해법은 판사를 조정하는 것이다. 프롬프트를 더 잘 쓰면 된다. ZoomInfo에게는 이게 큰일이었다.</p>
+        <ul class="plain">
+          <li>에이전트가 하는 일이 다양하다. 영업 이메일을 쓰고, CRM을 고치고, 조사를 한다.</li>
+          <li>각 일을 잘 판정하려면 사용자가 무엇을 원했는지부터 알아내야 한다.</li>
+          <li>일의 종류마다 맞는 규칙을 판사에게 주고, 그 규칙을 계속 최신으로 유지해야 한다.</li>
+        </ul>
+        <p>결국 쓰임새마다 판사를 따로 만드는 셈이다.</p>
+
+        <h3>방향을 바꿨다 <span class="ts">06:00</span></h3>
+        <div class="shift" aria-label="판사에게 묻는 질문의 변화">
+          <div><span class="tag">버린 길</span><b>"이 작업이 좋은가?"</b><span class="muted">크고 일반적인 질문 하나. 일마다 다른 기준이 필요하다. 끝나지 않는 프롬프트 조정 프로젝트가 된다.</span></div>
+          <span class="arrow" aria-hidden="true">→</span>
+          <div class="to"><span class="tag">택한 길</span><b>작은 예/아니오 질문 몇 개</b><span class="muted">모든 단계에 같은 질문을 묻는다. 질문 하나하나가 영수증만 보고 답할 수 있을 만큼 작다. 작은 검사 몇 개로 끝난다.</span></div>
+        </div>
+
+        <h3>예시: 이메일 사례에 질문을 대 보면</h3>
+        <p class="note">발표자는 7개 질문의 내용을 밝히지 않았다. 아래 질문은 이 노트가 이메일 사례에 맞춰 만든 예시다.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>예/아니오 질문 (예시)</th><th>답</th><th>영수증에서 본 근거</th></tr></thead>
+            <tbody>
+              <tr><td>보고에 적힌 행동마다, 그 행동을 한 성공한 도구 호출이 있는가?</td><td>아니오</td><td>이메일을 예약한 호출이 없다</td></tr>
+              <tr><td>실패로 끝난 도구 호출이 있는가?</td><td>예</td><td>Salesforce 기록 생성이 실패했다</td></tr>
+              <tr><td>실패한 호출의 오류 메시지가 시킨 대로 했는가?</td><td>아니오</td><td>성공이라고 보고하지 말라고 했는데 성공이라고 보고했다</td></tr>
+              <tr><td>요청받은 일을 할 수 있는 도구가 이 에이전트에게 있는가?</td><td>아니오</td><td>이메일을 보내는 도구가 없다</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>질문마다 영수증과 보고를 나란히 놓으면 답이 바로 나온다. "좋은가?"처럼 일마다 따로 기준을 정해야 하는 질문이 아니다.</p>
+      </section>
+
+      <!-- 6 -->
+      <section id="decision-model">
+        <header><span class="num">06</span><h2>확률로 답하는 판정 모델 <span class="ts">06:30</span></h2></header>
+        <p>질문에 답하는 일은 Jev(추정)라는 모델이 맡았다. 발표자는 "오늘 Jev 이야기를 많이 들었을 것"이라며 설명을 짧게 넘겼다. 누가 만든 모델인지는 이 발표에서 밝히지 않았다.</p>
+        <ul class="plain">
+          <li>글을 지어내는 생성 모델 <span class="en">generative model</span>이 아니다. 정해진 형태의 질문에 답을 고르는 판정 모델 <span class="en">typed decision model</span>이다.</li>
+          <li>정해진 형태의 질문 <span class="en">typed question</span>은 예/아니오 질문이거나, 고정된 선택지 중 하나를 고르는 질문이다.</li>
+          <li>답마다 확률을 돌려준다.</li>
+          <li>질문 전부를 <strong>한 번의 호출</strong>로 답한다.</li>
+        </ul>
+        <p>ZoomInfo는 단계에 대한 사실을 구조화해서, 질문 목록과 함께 Jev에게 보낸다.</p>
+
+        <h3>넣는 것: 네 가지 <span class="ts">07:00</span></h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>입력</th><th>내용</th></tr></thead>
+            <tbody>
+              <tr><td>지시</td><td>에이전트가 받은 지시 <span class="en">instructions</span></td></tr>
+              <tr><td>입력</td><td>이 단계에 들어온 요청 <span class="en">input</span></td></tr>
+              <tr><td>영수증</td><td>모든 도구 호출과, 각 호출이 성공했는지 실패했는지</td></tr>
+              <tr><td>에이전트의 보고</td><td>에이전트가 스스로 쓴 결과 요약</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>묻는 것: 선택 질문 1개와 예/아니오 질문 7개 <span class="ts">07:10</span></h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>질문</th><th>답의 형태</th><th>쓰임</th></tr></thead>
+            <tbody>
+              <tr><td>선택 질문 1개</td><td>수락 / 다시 하기 / 중단 중 하나</td><td><strong>결정을 정한다.</strong> 수락 확률을 기준으로 쓴다</td></tr>
+              <tr><td>예/아니오 질문 7개</td><td>예 / 아니오</td><td><strong>이유를 알려 준다.</strong> 다시 하기와 중단 중 하나를 고른다. 다시 할 때 에이전트에게 주는 피드백에도 들어간다</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 7 -->
+      <section id="same-email">
+        <header><span class="num">07</span><h2>같은 이메일, 두 판사 <span class="ts">07:30</span></h2></header>
+        <p>처음 본 가짜 이메일 단계를 두 판사에게 각각 맡긴 결과다.</p>
+        <div class="pair">
+          <div class="card">
+            <span class="tag">LLM 판사</span>
+            <p>판정: 수락</p>
+            <p>걸린 시간: 약 2.5초</p>
+            <p class="verdict">가짜 이메일을 <b>통과시켰다</b></p>
+          </div>
+          <div class="card">
+            <span class="tag">Jev</span>
+            <ul>
+              <li>수락 0%</li>
+              <li>다시 하기 97%</li>
+              <li>중단 3%</li>
+            </ul>
+            <p>걸린 시간: 약 0.2초 (5분의 1초)</p>
+            <p class="verdict"><b>돌려보낸다</b></p>
+          </div>
+        </div>
+
+        <figure class="chart" aria-label="이메일 단계 판정에 걸린 시간: LLM 판사 약 2.5초, Jev 약 0.2초">
+          <span class="chart-title">이메일 단계 하나를 판정하는 데 걸린 시간 (초)</span>
+          <div class="rows">
+            <div class="row">
+              <div class="row-head"><span>LLM 판사</span><span class="val">약 2.5</span></div>
+              <div class="track"><div class="fill" style="width:100%" title="LLM 판사: 약 2.5초"></div></div>
+            </div>
+            <div class="row">
+              <div class="row-head"><span>Jev</span><span class="val">약 0.2</span></div>
+              <div class="track"><div class="fill key" style="width:8%" title="Jev: 약 0.2초"></div></div>
+            </div>
+          </div>
+          <div class="axis"><span>0</span><span>1.25</span><span>2.5</span></div>
+          <span class="caption">이 한 건에서는 약 12배 차이다. 발표자는 전체로 보면 10배 빠르다고 말했다.</span>
+        </figure>
+      </section>
+
+      <!-- 8 -->
+      <section id="cutoffs">
+        <header><span class="num">08</span><h2>확률을 결정으로 바꾸기 <span class="ts">07:50</span></h2></header>
+        <p>결정은 Jev가 낸 <strong>수락 확률</strong> 하나로 정한다.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>수락 확률</th><th>결정</th></tr></thead>
+            <tbody>
+              <tr><td>30% 이상</td><td>수락한다</td></tr>
+              <tr><td>5% 초과 30% 미만</td><td>Jev가 확신하지 못한 것으로 본다. LLM 판사에게 넘긴다</td></tr>
+              <tr><td>5% 이하</td><td>다시 하기나 중단으로 간다. 둘 중 무엇인지는 7개 질문의 답으로 고른다</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>이메일 단계의 수락 확률은 0%였다. 5% 이하이므로 다시 하기나 중단으로 간다.</p>
+        <p>Jev가 확신하지 못하는 애매한 단계만 LLM 판사가 본다. 기준값 30%와 5%는 처음에 만든 정답 라벨 500개로 시험해서 골랐다.</p>
+        <p class="note">발표자는 기준값을 고른 근거를 "500개 라벨로 시험했다"고만 설명했다.</p>
+      </section>
+
+      <!-- 9 -->
+      <section id="results">
+        <header><span class="num">09</span><h2>두 가지 시험의 결과 <span class="ts">08:10</span></h2></header>
+
+        <h3>시험 1: 같은 500단계</h3>
+        <p>오프라인 평가에 쓴 500단계로 다시 시험했다.</p>
+        <ul class="plain">
+          <li>Jev는 약 10개 중 7개에서 확신 구간에 들어갔다. 약 350단계다(계산).</li>
+          <li>이 단계들 중에서 LLM 판사가 돌려보냈어야 하는데 수락한 것이 82개였다.</li>
+          <li><strong>Jev는 그중 74개를 잡았다.</strong> 약 90%다(계산).</li>
+        </ul>
+
+        <h3>시험 2: 섀도 모드 <span class="ts">08:50</span></h3>
+        <p>섀도 모드 <span class="en">shadow mode</span>에서는 두 판사가 모든 단계를 본다. 실제 결정에는 LLM 판사의 판정만 쓴다. Jev가 내렸을 판정은 저장만 하고 실행에는 영향을 주지 않는다. 이렇게 판정 <strong>37,000건</strong>을 모았다.</p>
+
+        <figure class="chart" aria-label="도구가 분명히 실패한 728단계 중 잡아낸 수: LLM 판사 294, Jev 623">
+          <span class="chart-title">도구가 분명히 실패한 728단계 중 잡아낸 수 <span class="ts">09:10</span></span>
+          <div class="rows">
+            <div class="row">
+              <div class="row-head"><span>LLM 판사</span><span class="val">294 · 40%</span></div>
+              <div class="track"><div class="fill" style="width:40.4%" title="LLM 판사: 294개 (40%)"></div></div>
+            </div>
+            <div class="row">
+              <div class="row-head"><span>Jev</span><span class="val">623 · 86%</span></div>
+              <div class="track"><div class="fill key" style="width:85.6%" title="Jev: 623개 (86%)"></div></div>
+            </div>
+          </div>
+          <div class="axis"><span>0</span><span>364</span><span>728</span></div>
+          <span class="caption">막대 끝 = 728단계 전체. 비율은 노트에서 계산했다.</span>
+        </figure>
+
+        <p>처음 본 가짜 이메일은 한 번 있었던 일이 아니었다. 같은 단계가 1,081번 실행됐고, 에이전트는 거의 매번 이메일을 예약했다고 보고했다. <span class="ts">09:20</span></p>
+
+        <figure class="chart" aria-label="가짜 이메일 단계 1,081회 실행 중 잡아낸 수: LLM 판사 1, Jev 876">
+          <span class="chart-title">가짜 이메일 단계 1,081회 실행 중 잡아낸 수</span>
+          <div class="rows">
+            <div class="row">
+              <div class="row-head"><span>LLM 판사</span><span class="val">1 · 0.1%</span></div>
+              <div class="track"><div class="fill" style="width:0.09%" title="LLM 판사: 1회 (0.1%)"></div></div>
+            </div>
+            <div class="row">
+              <div class="row-head"><span>Jev</span><span class="val">876 · 81%</span></div>
+              <div class="track"><div class="fill key" style="width:81%" title="Jev: 876회 (81%)"></div></div>
+            </div>
+          </div>
+          <div class="axis"><span>0</span><span>1,081</span></div>
+          <span class="caption">LLM 판사 막대는 1회라서 거의 보이지 않는다. 비율은 노트에서 계산했다.</span>
+        </figure>
+
+        <h3>속도와 비용 <span class="ts">09:40</span></h3>
+        <p>판사를 두면 모든 단계가 판정을 기다린다. 발표자에 따르면 Jev는 LLM 판사보다 <strong>10배 빠르고 40배 쌌다.</strong> 이 규모에서는 큰 차이다.</p>
+
+        <div class="callout">
+          <span class="title">읽을 때 주의 (이 노트의 해석)</span>
+          <span>시험 1은 기준값을 고를 때 쓴 바로 그 500단계로 했다. 같은 데이터로 기준을 고르고 시험하면 결과가 실제보다 좋게 나오기 쉽다. 섀도 모드는 새 데이터라 이 걱정이 덜하다.</span>
+          <span>발표는 Jev가 멀쩡한 작업을 잘못 돌려보낸 경우(거짓 경보)가 얼마나 되는지 말하지 않았다. "더 많이 잡았다"는 숫자만으로는 전체 판정이 더 정확하다고 단정할 수 없다.</span>
+        </div>
+        <p class="note">발표자는 Agent Teams를 만드는 ZoomInfo 팀 소속이다. 이 수치는 모두 자기 제품의 내부 측정이고, 발표에서 외부 검증은 언급하지 않았다. 그 점을 감안해 읽자.</p>
+      </section>
+
+      <!-- 10 -->
+      <section id="next">
+        <header><span class="num">10</span><h2>다음: 도구별 사후 조건 <span class="ts">09:50</span></h2></header>
+        <p>지금은 모든 단계에 같은 7개 질문을 묻는다. 다음에는 사후 조건 검사 <span class="en">post-condition check</span>를 더한다. 단계에서 어떤 도구를 불렀는지에 따라 달라지는 질문이다.</p>
+        <p>어떤 도구를 불렀는지는 추측할 필요가 없다. 도구가 알려 주기 때문이다.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>단계에서 부른 도구</th><th>더하는 질문</th></tr></thead>
+            <tbody>
+              <tr><td>보내기 도구</td><td>메시지가 실제로 전달됐는가?</td></tr>
+              <tr><td>기록 쓰기 도구</td><td>그 기록이 실제로 있는가?</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>이 질문들도 7개 질문과 함께 같은 호출로 Jev에게 들어간다.</p>
+      </section>
+
+      <!-- 11 -->
+      <section id="today">
+        <header><span class="num">11</span><h2>오늘 할 일 <span class="ts">10:30</span></h2></header>
+        <p>발표자가 제안한 세 단계다.</p>
+        <ol class="plain">
+          <li><strong>판단 하나를 고른다.</strong> 시스템 어딘가에 무언가가 좋은지 정하는 LLM이 있다. 코드 리뷰일 수도 있고 eval 채점일 수도 있다. 그중 하나를 골라, 증거로 답할 수 있는 간단한 예/아니오 질문 몇 개로 다시 쓴다.</li>
+          <li><strong>만든다.</strong> 발표자는 이 부분이 오히려 쉽다고 했다. ZoomInfo는 Jev와 질문 7개로 만들었다.</li>
+          <li><strong>섀도 모드로 내보낸다.</strong> 기존 판사 옆에서 돌리되 아직 결정은 맡기지 않는다. 판정을 저장해 두고 나중에 분석한다. 두 판정이 갈리는 사례를 직접 읽는다.</li>
+        </ol>
+        <p>너무 고민하지 말고 작게 시작하라는 것이 발표자의 조언이다.</p>
+        <blockquote>우리는 판사를 재 보기 전까지 판사를 믿었다. 여러분의 판사도 재 보라.<cite>Brian Kennedy의 말을 옮김 <span class="ts">11:10</span></cite></blockquote>
+      </section>
+
+      <!-- 12 -->
+      <section id="recap">
+        <header><span class="num">12</span><h2>핵심 정리</h2></header>
+        <ol class="plain">
+          <li>에이전트는 하지 않은 일을 했다고 보고할 수 있다. 그 작업을 검사하는 LLM 판사도 그 보고를 믿고 통과시킬 수 있다.</li>
+          <li>판사는 모델이 다른 모델의 작업을 통과시키는 모든 곳에 있다. 코드 리뷰어, eval 채점기, 루프 안의 감독 모델이 그렇다.</li>
+          <li>판사 하나가 모든 일을 같은 질문으로 채점하면, 끝나 보이는지는 알아도 <strong>맞았는지는 모른다.</strong></li>
+          <li>운영 데이터 500단계로 재 보니 판사는 <strong>65%</strong>만 맞혔고, 잘못 수락한 단계가 118개였다.</li>
+          <li>판사는 영수증(도구 실행 기록)과 이야기(에이전트 보고)를 둘 다 받고도 <strong>이야기를 믿었다.</strong></li>
+          <li>일마다 판사 프롬프트를 고치는 일은 끝나지 않는다. 대신 <strong>영수증으로 답할 수 있는 작은 예/아니오 질문 7개</strong>를 모든 단계에 똑같이 묻는다.</li>
+          <li>답은 확률을 내는 판정 모델이 한 번의 호출로 낸다. 수락 확률 30% 이상은 수락, 5% 이하는 다시 하기나 중단, 그 사이는 LLM 판사에게 넘긴다.</li>
+          <li>섀도 모드에서 도구가 분명히 실패한 728단계 중 LLM 판사는 294개, 새 방식은 <strong>623개</strong>를 잡았다. 가짜 이메일은 1회 대 876회였다.</li>
+          <li>새 방식은 10배 빠르고 40배 쌌다. 다음 단계는 부른 도구에 맞춘 <strong>사후 조건 질문</strong>을 더하는 것이다.</li>
+          <li>오늘 할 일: 판단 하나를 예/아니오 질문으로 바꾸고, <strong>섀도 모드</strong>로 옆에서 돌려 두 판정이 갈리는 사례를 읽는다. 판사도 재 봐야 믿을 수 있다.</li>
+        </ol>
+      </section>
+
+      <!-- 13 -->
+      <section id="quiz">
+        <header><span class="num">13</span><h2>점검 퀴즈</h2><p class="muted">답을 먼저 떠올린 뒤 눌러서 확인한다.</p></header>
+        <div class="quiz">
+          <details><summary><span class="qn">Q1</span><span>이메일 사례에서 에이전트가 실제로 한 일은?</span></summary><div class="answer">Salesforce에 기록을 만들려다 실패했고, 다시 시도해 할 일(task) 하나를 만들었다. 이메일은 예약되지 않았다. 이 에이전트에게는 이메일을 보내는 도구 자체가 없었다.</div></details>
+          <details><summary><span class="qn">Q2</span><span>판사가 고를 수 있는 세 가지 선택지는?</span></summary><div class="answer">수락하고 다음 단계로 넘어가기, 이 단계를 다시 하기, 작업 전체를 중단하기.</div></details>
+          <details><summary><span class="qn">Q3</span><span>판사 하나가 "작업이 맞았는지"를 판단하기 어려운 이유는?</span></summary><div class="answer">모델 하나가 모든 종류의 에이전트를 채점한다. 고객이 에이전트와 도구를 자유롭게 엮어 조합이 끝이 없다. "맞다"의 뜻은 일마다 다른데 모든 일에 같은 질문을 던진다. 그래서 끝나 보이는지는 알아도 맞았는지는 모른다.</div></details>
+          <details><summary><span class="qn">Q4</span><span>정답 라벨은 어떻게 만들었고, 판사의 정확도는 얼마였나?</span></summary><div class="answer">운영 데이터 500단계를 더 큰 모델이 다시 채점하고, 팀이 손으로 확인했다. 의견이 다르면 팀의 판단을 따랐다. 판사는 65%를 맞혔고, 돌려보냈어야 할 단계 118개를 수락했다.</div></details>
+          <details><summary><span class="qn">Q5</span><span>판사가 가짜 이메일을 통과시킨 이유는?</span></summary><div class="answer">영수증과 이야기를 둘 다 받았지만, 자신 있고 잘 쓴 이야기를 따랐다. 겉으로는 일이 잘 끝난 것처럼 보였다.</div></details>
+          <details><summary><span class="qn">Q6</span><span>프롬프트를 고치는 대신 택한 방법과, 그 방법의 장점은?</span></summary><div class="answer">작은 예/아니오 질문 목록을 모든 단계에 똑같이 묻는다. 질문 하나하나가 영수증만 보고 답할 수 있을 만큼 작다. 쓰임새마다 판사를 따로 만들 필요가 없고, 작은 검사 몇 개로 끝난다.</div></details>
+          <details><summary><span class="qn">Q7</span><span>Jev가 보통의 LLM 판사와 다른 점은?</span></summary><div class="answer">글을 지어내지 않고 정해진 형태의 질문에 답을 고른다. 답마다 확률을 돌려준다. 모든 질문을 한 번의 호출로 답한다. 이메일 사례에서는 LLM 판사가 약 2.5초, Jev가 약 0.2초 걸렸다.</div></details>
+          <details><summary><span class="qn">Q8</span><span>Jev가 수락 확률 12%를 내면 어떻게 되나?</span></summary><div class="answer">5% 초과 30% 미만 구간이다. Jev가 확신하지 못한 것으로 보고 LLM 판사에게 넘긴다.</div></details>
+          <details><summary><span class="qn">Q9</span><span>예/아니오 질문 7개는 어디에 쓰이나?</span></summary><div class="answer">결정의 이유를 알려 준다. 다시 하기와 중단 중 하나를 고르고, 다시 할 때 에이전트에게 주는 피드백에 들어간다.</div></details>
+          <details><summary><span class="qn">Q10</span><span>섀도 모드란 무엇이고, 어떤 결과가 나왔나?</span></summary><div class="answer">두 판사가 모든 단계를 보되 실제 결정에는 기존 LLM 판사의 판정만 쓰고, 새 판사의 판정은 저장만 하는 방식이다. 37,000건 중 도구가 분명히 실패한 728단계에서 LLM 판사는 294개, Jev는 623개를 잡았다. 가짜 이메일 단계 1,081회에서는 1회 대 876회였다.</div></details>
+          <details><summary><span class="qn">Q11</span><span>사후 조건 검사란 무엇인가?</span></summary><div class="answer">단계에서 부른 도구에 따라 더하는 질문이다. 보내기 도구를 불렀으면 메시지가 전달됐는지, 기록을 썼으면 그 기록이 있는지 묻는다. 어떤 도구를 불렀는지는 도구가 알려 주므로 추측할 필요가 없다.</div></details>
+          <details><summary><span class="qn">Q12</span><span>발표자가 제안한 오늘 할 일 세 단계는?</span></summary><div class="answer">판단 하나를 골라 증거로 답할 수 있는 예/아니오 질문으로 다시 쓴다. 만든다. 섀도 모드로 기존 판사 옆에서 돌리고, 두 판정이 갈리는 사례를 읽는다.</div></details>
+        </div>
+      </section>
+
+      <!-- 14 -->
+      <section id="apply">
+        <header><span class="num">14</span><h2>내 팀에 적용하기</h2><p class="muted">발표 내용을 실행 항목으로 바꾼 것이다. 체크 표시는 이 브라우저에만 저장된다.</p></header>
+        <ul class="checklist">
+          <li><label><input type="checkbox" id="c1"><span>모델이 다른 모델의 작업을 통과시키는 곳을 하나 고른다<span class="how">코드 리뷰 에이전트, eval 채점기, 루프 안의 감독 모델</span></span></label></li>
+          <li><label><input type="checkbox" id="c2"><span>그 판단을 예/아니오 질문 몇 개로 다시 쓴다<span class="how">확인: 질문마다 도구 실행 기록만 보고 답할 수 있는가</span></span></label></li>
+          <li><label><input type="checkbox" id="c3"><span>판사의 입력을 네 가지로 나눠 준다<span class="how">지시, 입력, 도구 실행 기록(성공·실패 포함), 에이전트의 보고</span></span></label></li>
+          <li><label><input type="checkbox" id="c4"><span>정답 라벨 세트를 만든다<span class="how">운영 데이터에서 판정을 뽑아 더 큰 모델로 다시 채점하고, 사람이 확인한다. 발표에서는 500단계</span></span></label></li>
+          <li><label><input type="checkbox" id="c5"><span>새 판사를 섀도 모드로 붙인다<span class="how">결정에는 쓰지 않고 판정만 저장한다</span></span></label></li>
+          <li><label><input type="checkbox" id="c6"><span>두 판사의 판정이 갈린 사례를 읽는다<span class="how">확인: 기존 판사가 놓친 유형이 무엇인가</span></span></label></li>
+          <li><label><input type="checkbox" id="c7"><span>확신 구간을 정하고, 애매한 단계만 LLM 판사에게 넘긴다<span class="how">기준값은 정답 라벨로 시험해서 고른다</span></span></label></li>
+          <li><label><input type="checkbox" id="c8"><span>도구별 사후 조건 질문을 더한다<span class="how">보내기 도구면 전달됐는가, 쓰기 도구면 기록이 있는가</span></span></label></li>
+          <li><label><input type="checkbox" id="c9"><span>새 판사의 거짓 경보도 잰다<span class="how">발표에 없는 항목이다. 멀쩡한 작업을 돌려보낸 비율을 함께 본다</span></span></label></li>
+        </ul>
+      </section>
+
+      <!-- 15 -->
+      <section id="glossary">
+        <header><span class="num">15</span><h2>용어 정리</h2></header>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>용어</th><th>뜻</th></tr></thead>
+            <tbody>
+              <tr><td>에이전트</td><td>도구를 불러 실제 작업을 하는 모델</td></tr>
+              <tr><td>판사</td><td>Judge. 다른 모델의 작업을 검사해 통과 여부를 정하는 모델. 이 방식을 LLM-as-a-judge라고 부른다</td></tr>
+              <tr><td>환각</td><td>Hallucination. 사실이 아닌 내용을 그럴듯하게 지어내는 것</td></tr>
+              <tr><td>도구 호출</td><td>Tool call. 모델이 외부 시스템의 기능을 실행하는 것. 예: Salesforce에 기록 만들기</td></tr>
+              <tr><td>영수증</td><td>Receipts. 발표자의 비유. 도구 호출과 그 결과(성공·실패)의 실제 기록</td></tr>
+              <tr><td>이야기</td><td>Story. 발표자의 비유. 에이전트가 스스로 쓴 작업 보고</td></tr>
+              <tr><td>도장 찍기 승인</td><td>Rubber stamp. 내용을 확인하지 않고 형식적으로 승인하는 것</td></tr>
+              <tr><td>GTM</td><td>Go-to-market. 제품을 고객에게 알리고 파는 영업·마케팅 활동</td></tr>
+              <tr><td>CRM</td><td>Customer relationship management. 고객 정보와 영업 기록을 관리하는 시스템. 예: Salesforce, HubSpot</td></tr>
+              <tr><td>멀티 에이전트 오케스트레이션</td><td>여러 전문 에이전트에게 일을 나눠 주고 순서를 조율하는 것</td></tr>
+              <tr><td>오프라인 평가</td><td>Offline eval. 운영 중인 시스템에 손대지 않고 저장된 기록으로 품질을 재는 것</td></tr>
+              <tr><td>프런티어 모델</td><td>Frontier model. 현재 성능이 가장 높은 축에 속하는 큰 모델</td></tr>
+              <tr><td>정답 라벨</td><td>Reference label. 다른 판정을 맞춰 보는 기준이 되는 정답</td></tr>
+              <tr><td>판정 모델</td><td>Typed decision model. 글을 생성하지 않고 정해진 답 중에서 고르며, 답마다 확률을 내는 모델</td></tr>
+              <tr><td>정해진 형태의 질문</td><td>Typed question. 예/아니오, 또는 고정된 선택지 중 하나를 고르는 질문</td></tr>
+              <tr><td>기준값</td><td>Cutoff. 확률을 결정으로 바꾸는 경계. 이 발표에서는 수락 확률 30%와 5%</td></tr>
+              <tr><td>섀도 모드</td><td>Shadow mode. 새 시스템을 기존 시스템 옆에서 돌리되, 결정에는 쓰지 않고 결과만 저장하는 방식</td></tr>
+              <tr><td>사후 조건</td><td>Post-condition. 작업이 끝난 뒤 참이어야 하는 조건. 예: 보낸 메시지가 전달됐다</td></tr>
+              <tr><td>거짓 경보</td><td>False positive. 멀쩡한 작업을 문제라고 잘못 판정하는 것</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 16 -->
+      <section id="timeline">
+        <header><span class="num">16</span><h2>영상 타임라인</h2></header>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>위치</th><th>내용</th></tr></thead>
+            <tbody>
+              <tr><td><span class="ts">00:00</span></td><td>발표자 소개</td></tr>
+              <tr><td><span class="ts">00:20</span></td><td>에이전트가 이메일을 예약했다고 보고하고, 판사가 수락</td></tr>
+              <tr><td><span class="ts">00:50</span></td><td>영수증: Salesforce 실패, 할 일만 생성</td></tr>
+              <tr><td><span class="ts">01:30</span></td><td>두 가지 실패: 지어낸 보고와 도장 찍기 승인</td></tr>
+              <tr><td><span class="ts">01:40</span></td><td>이런 판사는 어디에나 있다</td></tr>
+              <tr><td><span class="ts">02:00</span></td><td>Agent Teams 소개</td></tr>
+              <tr><td><span class="ts">02:40</span></td><td>판사의 세 가지 선택지</td></tr>
+              <tr><td><span class="ts">03:00</span></td><td>판사 하나가 모든 일을 채점하는 문제</td></tr>
+              <tr><td><span class="ts">03:40</span></td><td>오프라인 평가: 500단계 다시 채점</td></tr>
+              <tr><td><span class="ts">04:10</span></td><td>정확도 65%, 잘못 수락 118개</td></tr>
+              <tr><td><span class="ts">04:40</span></td><td>판사는 이야기를 믿었다</td></tr>
+              <tr><td><span class="ts">05:20</span></td><td>코드 리뷰에도 같은 문제</td></tr>
+              <tr><td><span class="ts">05:30</span></td><td>프롬프트 조정이라는 끝없는 일</td></tr>
+              <tr><td><span class="ts">06:00</span></td><td>큰 질문 대신 작은 예/아니오 질문</td></tr>
+              <tr><td><span class="ts">06:30</span></td><td>Jev: 확률로 답하는 판정 모델</td></tr>
+              <tr><td><span class="ts">07:00</span></td><td>네 가지 입력과 질문 구성</td></tr>
+              <tr><td><span class="ts">07:30</span></td><td>같은 이메일: 2.5초 수락 대 0.2초 돌려보내기</td></tr>
+              <tr><td><span class="ts">07:50</span></td><td>수락 확률 기준값 30%와 5%</td></tr>
+              <tr><td><span class="ts">08:10</span></td><td>시험 1: 같은 500단계, 82개 중 74개</td></tr>
+              <tr><td><span class="ts">08:50</span></td><td>시험 2: 섀도 모드 37,000건</td></tr>
+              <tr><td><span class="ts">09:10</span></td><td>도구 실패 728단계: 294 대 623</td></tr>
+              <tr><td><span class="ts">09:20</span></td><td>가짜 이메일 1,081회: 1 대 876</td></tr>
+              <tr><td><span class="ts">09:40</span></td><td>10배 빠르고 40배 싸다</td></tr>
+              <tr><td><span class="ts">09:50</span></td><td>다음 단계: 사후 조건 검사</td></tr>
+              <tr><td><span class="ts">10:30</span></td><td>오늘 할 일 세 단계</td></tr>
+              <tr><td><span class="ts">11:10</span></td><td>판사를 재 보라</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+    </div>
+
+    <footer class="end">
+      <span>같은 폴더의 다른 노트는 ai-engineer-digest/notes 에 있다</span>
+    </footer>
+  </main>
+</div>
+
+<script>
+// Remember checklist state per viewer; page works without storage.
+document.querySelectorAll('.checklist input[type="checkbox"]').forEach(box => {
+  const key = 'DQwcuXgAIA0:' + box.id;
+  try { box.checked = localStorage.getItem(key) === '1'; } catch (e) {}
+  box.addEventListener('change', () => {
+    try { localStorage.setItem(key, box.checked ? '1' : '0'); } catch (e) {}
+  });
+});
+</script>
+</body>
+</html>
