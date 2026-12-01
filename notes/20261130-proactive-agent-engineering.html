@@ -1,0 +1,755 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>먼저 움직이는 에이전트</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: one reading column (~68ch); on wide screens a sticky contents rail sits to its left */
+:root {
+  --bg: #F4F6F7;
+  --surface: #FFFFFF;
+  --ink: #17212B;
+  --muted: #586571;
+  --line: #D9E0E4;
+  --accent: #0B6B76;
+  --accent-soft: #DFEFF0;
+  --code-bg: #ECF0F2;
+  --bar-context: #A9B5BD;
+  --crit: #AF241C; --crit-bg: #FADFDC;
+  --font-display: "Gowun Batang", "AppleMyungjo", "Nanum Myeongjo", serif;
+  --font-body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --step--1: 0.875rem;
+  --step-0: 1rem;
+  --step-1: 1.2rem;
+  --step-2: 1.5rem;
+  --step-3: 2.1rem;
+  --radius: 8px;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0F151A; --surface: #161F26; --ink: #E3E9ED; --muted: #98A6B0; --line: #2A3640;
+    --accent: #5CC2CC; --accent-soft: #143238; --code-bg: #1B262E;
+    --bar-context: #4E5D68;
+    --crit: #FF8B82; --crit-bg: #3F1F1D;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0F151A; --surface: #161F26; --ink: #E3E9ED; --muted: #98A6B0; --line: #2A3640;
+  --accent: #5CC2CC; --accent-soft: #143238; --code-bg: #1B262E;
+  --bar-context: #4E5D68;
+  --crit: #FF8B82; --crit-bg: #3F1F1D;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: var(--step-0);
+  line-height: 1.75;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+.page {
+  max-width: 72rem;
+  margin: 0 auto;
+  padding-inline: 16px;
+  padding-block: 40px 80px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 40px;
+}
+@media (min-width: 1080px) {
+  .page { grid-template-columns: 220px minmax(0, 46rem); justify-content: center; gap: 56px; }
+}
+
+/* ---------- contents rail ---------- */
+.toc { font-size: var(--step--1); }
+.toc h2 {
+  font-family: var(--font-body); font-size: 0.75rem; font-weight: 600;
+  letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin: 0 0 8px;
+}
+.toc ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; counter-reset: toc; }
+.toc li { counter-increment: toc; }
+.toc a {
+  display: grid; grid-template-columns: 2ch 1fr; gap: 8px;
+  padding: 4px 8px; border-radius: 6px; color: var(--ink); text-decoration: none;
+}
+.toc a::before { content: counter(toc); color: var(--muted); font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.toc a:hover { background: var(--accent-soft); }
+.toc a:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+@media (min-width: 1080px) {
+  .toc { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 24px); align-self: start; max-height: calc(100vh - 48px); overflow-y: auto; }
+}
+@media (max-width: 1079px) {
+  .toc { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); padding: 16px; }
+  .toc ol { grid-template-columns: repeat(auto-fill, minmax(min(12rem, 100%), 1fr)); }
+}
+
+/* ---------- type ---------- */
+main { min-width: 0; }
+h1, h2, h3 { font-family: var(--font-display); font-weight: 700; line-height: 1.35; text-wrap: balance; margin: 0; }
+h1 { font-size: var(--step-3); letter-spacing: -0.01em; }
+h2 { font-size: var(--step-2); }
+h3 { font-size: var(--step-1); }
+p { margin: 0; max-width: 68ch; }
+a { color: var(--accent); text-underline-offset: 3px; }
+a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 2px; }
+strong { font-weight: 600; }
+code {
+  font-family: var(--font-mono); font-size: 0.9em;
+  background: var(--code-bg); padding: 1px 5px; border-radius: 4px;
+}
+.eyebrow { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.ts {
+  font-family: var(--font-mono); font-size: 0.8rem; font-weight: 500; color: var(--accent);
+  background: var(--accent-soft); padding: 1px 6px; border-radius: 4px; white-space: nowrap;
+  vertical-align: middle; font-variant-numeric: tabular-nums;
+}
+.en { font-family: var(--font-mono); font-size: max(0.82em, 12px); color: var(--muted); }
+.muted { color: var(--muted); }
+.note { font-size: var(--step--1); color: var(--muted); }
+
+/* ---------- sections ---------- */
+.flow { display: grid; gap: 16px; }
+section { display: grid; gap: 16px; padding-top: 40px; scroll-margin-top: 16px; }
+section + section { border-top: 1px solid var(--line); }
+section > header { display: grid; gap: 6px; }
+section > header .num { font-family: var(--font-mono); font-size: var(--step--1); color: var(--muted); }
+ul.plain, ol.plain { margin: 0; padding-left: 1.3em; display: grid; gap: 6px; max-width: 68ch; }
+
+/* ---------- hero ---------- */
+.hero { display: grid; gap: 16px; padding-bottom: 8px; }
+.hero .lead { font-size: var(--step-1); line-height: 1.6; }
+.source { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: var(--step--1); color: var(--muted); }
+
+.summary {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 20px; display: grid; gap: 12px;
+}
+.summary ol { margin: 0; padding-left: 1.3em; display: grid; gap: 8px; }
+
+/* ---------- bar charts ---------- */
+figure { margin: 0; }
+.chart {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 16px 20px; display: grid; gap: 14px; min-width: 0;
+}
+.chart .chart-title { font-weight: 600; font-size: var(--step--1); }
+.chart .rows { display: grid; gap: 12px; }
+.chart .row { display: grid; gap: 4px; }
+.chart .row-head { display: flex; justify-content: space-between; gap: 12px; font-size: var(--step--1); }
+.chart .row-head .val { font-family: var(--font-mono); font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.chart .track { position: relative; height: 14px; }
+.chart .fill {
+  position: absolute; left: 0; top: 0; bottom: 0; border-radius: 0 4px 4px 0;
+  background: var(--bar-context);
+}
+.chart .fill.key { background: var(--accent); }
+.chart .fill:hover { filter: brightness(1.08); }
+.chart .baseline {
+  position: absolute; top: -4px; bottom: -4px; width: 0; border-left: 2px dashed var(--muted);
+}
+.chart .axis { display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); border-top: 1px solid var(--line); padding-top: 4px; }
+.chart .caption { font-size: 0.8rem; color: var(--muted); }
+
+/* ---------- cards ---------- */
+.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr)); gap: 12px; }
+.card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 16px; display: grid; gap: 8px; align-content: start; min-width: 0;
+}
+.card .tag { font-family: var(--font-mono); font-weight: 500; font-size: var(--step--1); color: var(--muted); }
+.card ul { margin: 0; padding-left: 1.2em; display: grid; gap: 4px; }
+.card .verdict { font-size: var(--step--1); border-top: 1px solid var(--line); padding-top: 8px; }
+.card .verdict b { color: var(--accent); font-weight: 600; }
+
+/* ---------- tables ---------- */
+.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: var(--step--1); line-height: 1.6; }
+th, td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+tr:last-child td { border-bottom: 0; }
+th { font-weight: 600; color: var(--muted); background: var(--code-bg); white-space: nowrap; }
+td:first-child { font-weight: 600; }
+
+/* ---------- callouts ---------- */
+.callout {
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); background: var(--accent-soft);
+  padding: 12px 16px; border-radius: var(--radius); display: grid; gap: 6px; max-width: 68ch;
+}
+.callout.warn { border-color: color-mix(in srgb, var(--crit) 35%, transparent); background: var(--crit-bg); }
+.callout .title { font-weight: 600; }
+
+/* ---------- shift diagram ---------- */
+.shift { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 12px; align-items: stretch; }
+.shift > div { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; display: grid; gap: 6px; align-content: start; min-width: 0; }
+.shift > div.to { border-color: var(--accent); }
+.shift .arrow { align-self: center; color: var(--muted); font-size: 1.4rem; }
+.shift .tag { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); letter-spacing: 0.04em; }
+.shift .to .tag { color: var(--accent); }
+@media (max-width: 560px) {
+  .shift { grid-template-columns: minmax(0, 1fr); }
+  .shift .arrow { justify-self: center; transform: rotate(90deg); }
+}
+
+/* ---------- quote ---------- */
+blockquote {
+  margin: 0; padding: 4px 0 4px 20px; border-left: 1px solid var(--line); max-width: 68ch;
+  font-family: var(--font-display); font-size: var(--step-1); line-height: 1.6;
+}
+blockquote cite { display: block; margin-top: 6px; font-family: var(--font-body); font-size: var(--step--1); font-style: normal; color: var(--muted); }
+
+/* ---------- quiz ---------- */
+.quiz { display: grid; gap: 8px; }
+details { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+summary { cursor: pointer; padding: 12px 16px; font-weight: 500; list-style: none; display: grid; grid-template-columns: 2.5rem minmax(0, 1fr); gap: 4px; }
+summary::-webkit-details-marker { display: none; }
+summary .qn { font-family: var(--font-mono); color: var(--accent); }
+summary:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: var(--radius); }
+details[open] summary { border-bottom: 1px solid var(--line); }
+details .answer { padding: 12px 16px 14px calc(16px + 2.5rem + 4px); }
+@media (max-width: 480px) { details .answer { padding-left: 16px; } }
+
+/* ---------- checklist ---------- */
+.checklist { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.checklist label { display: grid; grid-template-columns: 1.25rem minmax(0, 1fr); gap: 10px; align-items: start; padding: 10px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); cursor: pointer; }
+.checklist input { margin: 5px 0 0; accent-color: var(--accent); width: 1rem; height: 1rem; }
+.checklist input:checked + span { color: var(--muted); text-decoration: line-through; }
+.checklist .how { display: block; font-size: var(--step--1); color: var(--muted); text-decoration: none; }
+
+footer.end { padding-top: 40px; border-top: 1px solid var(--line); margin-top: 40px; display: grid; gap: 8px; font-size: var(--step--1); color: var(--muted); }
+</style>
+</head>
+<body>
+<nav style="max-width:72rem;margin:0 auto;padding:16px 16px 0;font-size:0.9375rem"><a href="../index.html">전체 노트 목록</a></nav>
+<div class="page">
+
+  <nav class="toc" aria-label="목차">
+    <h2>목차</h2>
+    <ol>
+      <li><a href="#milestones">개인 에이전트가 온 길</a></li>
+      <li><a href="#proactive">반응에서 선제로</a></li>
+      <li><a href="#goals">과제가 아니라 목표를 준다</a></li>
+      <li><a href="#attention">사람의 주의가 귀해진다</a></li>
+      <li><a href="#memory">메모리를 쌓는 세 가지 신호</a></li>
+      <li><a href="#dreaming">드리밍: 밤마다 배우는 에이전트</a></li>
+      <li><a href="#matrix">알림의 네 가지 경우</a></li>
+      <li><a href="#ux">UX: 사람을 부르는 방식</a></li>
+      <li><a href="#autonomy">과최적화와 자율성 넓히기</a></li>
+      <li><a href="#next">다음 과제: 주의 엔지니어링</a></li>
+      <li><a href="#qa-where">질의응답 ①: 어디에, 누가</a></li>
+      <li><a href="#qa-when">질의응답 ②: 언제, 무엇을</a></li>
+      <li><a href="#recap">핵심 정리</a></li>
+      <li><a href="#quiz">점검 퀴즈</a></li>
+      <li><a href="#apply">내 에이전트에 적용하기</a></li>
+      <li><a href="#glossary">용어 정리</a></li>
+      <li><a href="#timeline">영상 타임라인</a></li>
+    </ol>
+  </nav>
+
+  <main>
+    <header class="hero">
+      <span class="eyebrow">학습 노트 · AI Engineer 발표 · 2026-11-30 · 30분 · 영어 발표 한글 정리</span>
+      <h1>먼저 움직이는 에이전트와 사람의 주의</h1>
+      <p class="lead">에이전트가 시키는 일을 기다리지 않고 먼저 움직이면, 가장 부족해지는 것은 사람의 주의다. 발표자는 메모리와 UX로 "언제 사람을 부르고 언제 조용히 있을지"를 가리는 일을 주의 엔지니어링이라고 부른다.</p>
+      <div class="source">
+        <span>원본 영상: <a href="https://www.youtube.com/watch?v=cjiIvQqN5eI" target="_blank" rel="noopener">Proactive Agent Engineering</a></span>
+        <span>발표: Sydney Runkle (LangChain)</span>
+      </div>
+      <p class="note">영어 발표의 자동 자막을 바탕으로 한글로 정리했다. 날짜와 사례는 모두 발표자가 말한 것이고 원 출처를 따로 확인하지는 않았다. 자막에서 뭉개진 이름은 확실한 것만 바로잡았고, 확실하지 않은 것은 들린 대로 적고 (추정)을 붙였다. <span class="ts">mm:ss</span>는 영상 위치다.</p>
+    </header>
+
+    <div class="summary" style="margin-top:24px">
+      <span class="eyebrow">3분 요약</span>
+      <ol>
+        <li>2026년에 나온 개인 에이전트의 핵심은 <strong>선제성</strong>이다. 프롬프트가 아니라 메일 도착이나 정해진 일정 같은 사건에 반응해 먼저 움직인다.</li>
+        <li>관계가 뒤집힌다. 사람이 에이전트에게 과제를 주던 데서, <strong>목표를 받은 에이전트가 사람에게 확인과 승인 같은 일을 준다.</strong></li>
+        <li>그래서 <strong>사람의 주의가 가장 귀한 자원</strong>이 된다. 알림이 너무 많으면 사람은 전부 무시한다.</li>
+        <li>주의를 아끼는 첫 수단은 메모리다. <strong>기존 기록, 사람의 피드백, 행동의 결과</strong>로 쌓고, 주기적으로 도는 <strong>드리밍</strong> 작업으로 정리한다.</li>
+        <li>반응 없음도 신호다. 사람이 넘겼는데 아무 탈이 없었다면 <strong>쓸모 있는 침묵</strong>으로 기억한다.</li>
+        <li>두 번째 수단은 UX다. <strong>몰아서 검토하는 화면, 사람이 이미 일하는 곳, 기본은 비동기</strong>. 급한 것만 끼어든다.</li>
+        <li>목표만 주면 에이전트는 과하게 최적화한다. 지킬 조건을 함께 주고, 신뢰가 쌓이는 만큼 <strong>승인 단계를 줄여 간다.</strong></li>
+      </ol>
+    </div>
+
+    <div class="flow">
+
+      <!-- 1 -->
+      <section id="milestones">
+        <header><span class="num">01</span><h2>개인 에이전트가 온 길 <span class="ts">00:20</span></h2></header>
+        <p>발표자는 AI 에이전트의 큰 이정표를 네 개로 짚는다.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>시기</th><th>일어난 일</th><th>성격</th></tr></thead>
+            <tbody>
+              <tr><td>2022년</td><td>ChatGPT 등장. 프롬프트와 답을 채팅 창에 복사해 넣고 꺼냈다</td><td>반응형</td></tr>
+              <tr><td>2025년 11월</td><td>코딩 에이전트가 크게 퍼졌다. 에이전트를 일상 업무에 쓰기 시작했다</td><td>반응형</td></tr>
+              <tr><td>그 직후</td><td>Claude Cowork 출시</td><td>반응형</td></tr>
+              <tr><td>2026년 8~9월</td><td>Muse, Instinct, Crockpot Dots 같은 개인 에이전트 등장 (이름은 자막에 들린 대로, 추정)</td><td><strong>선제형</strong></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>앞의 세 단계는 대부분 반응형이었다. 개인 에이전트를 가르는 가장 큰 특징은 <strong>선제형</strong> <span class="en">proactive</span>이라는 점이다. 시키지 않아도 주변에서 일어난 일을 보고 먼저 움직인다는 뜻이다.</p>
+
+        <h3>개인 에이전트를 받치는 네 가지 바탕 <span class="ts">01:20</span></h3>
+        <div class="pair">
+          <div class="card">
+            <span class="tag">1 · 비동기 작업 <span class="en">async work</span></span>
+            <p>대화는 계속 이어지고, 일은 뒤에서 돌아간다. 에이전트는 늘 알맞은 맥락을 갖고 있는 것처럼 느껴진다. 예전 코딩 에이전트는 과제를 주면 루프가 끝나 답이 올 때까지 기다려야 했다.</p>
+          </div>
+          <div class="card">
+            <span class="tag">2 · 더 큰 목표</span>
+            <p>단순한 과제 하나가 아니라, 긴 기간 동안 일할 방향을 준다. 이 점은 비동기 작업과 깊이 이어진다.</p>
+          </div>
+          <div class="card">
+            <span class="tag">3 · 메모리 <span class="en">memory</span></span>
+            <p>개인 에이전트가 하는 일은 거의 모두 내 취향과 생활 맥락에 묶여 있다. 예를 들어 내 대신 연락하는 사람과 나의 관계를 알아야 한다. 코딩 에이전트에서는 있으면 좋은 기능이었지만, 여기서는 꼭 필요하다.</p>
+          </div>
+          <div class="card">
+            <span class="tag">4 · 단일 스레드 <span class="en">single thread</span></span>
+            <p>일을 묶는 단위가 세션에서 끊기지 않는 하나의 대화로 바뀐다. 이것도 비동기 방식과 이어진다.</p>
+          </div>
+        </div>
+        <p>이 중 일부는 최신 코딩 에이전트 구조에도 있다. 발표자는 네 가지가 모두 선제형 에이전트를 받친다고 본다.</p>
+      </section>
+
+      <!-- 2 -->
+      <section id="proactive">
+        <header><span class="num">02</span><h2>반응에서 선제로 <span class="ts">04:00</span></h2></header>
+        <div class="shift" aria-label="반응형에서 선제형으로">
+          <div><span class="tag">반응형 · reactive</span><b>프롬프트에 답한다</b><span class="muted">사람이 프롬프트를 줘야 움직인다</span></div>
+          <span class="arrow" aria-hidden="true">→</span>
+          <div class="to"><span class="tag">선제형 · proactive</span><b>사건에 반응한다</b><span class="muted">환경에서 일어난 일을 보고 스스로 판단해 움직인다</span></div>
+        </div>
+        <h3>에이전트를 깨우는 사건 <span class="ts">04:20</span></h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>종류</th><th>예</th></tr></thead>
+            <tbody>
+              <tr><td>실제 세상의 사건</td><td>메일이 들어왔다. 에이전트가 스팸인지, 답장할 만한지 판단한다</td></tr>
+              <tr><td>사용자가 정한 일정</td><td>매일 아침 9시에 오늘 회의와 관련 정보를 정리해 보낸다</td></tr>
+              <tr><td>에이전트가 정한 일정</td><td>긴 목표를 받은 에이전트가 목표에 보탬이 되는 일을 주기적으로 돌리도록 스스로 일정을 건다</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 3 -->
+      <section id="goals">
+        <header><span class="num">03</span><h2>과제가 아니라 목표를 준다 <span class="ts">05:00</span></h2></header>
+        <p>발표자의 생각은 이렇다. 선제형 에이전트는 자연스럽게 목표를 향해 일하는 에이전트로 이어진다.</p>
+        <ul class="plain">
+          <li><strong>작은 규모</strong>: 독립된 과제를 한다. 예: "이 기능을 추가하고 PR을 올려 줘."</li>
+          <li><strong>큰 규모</strong>: 목표를 향해 일한다. 목표에 보탬이 되는 과제를 하나씩 처리하며 나아간다.</li>
+          <li>사람이 일하는 방식과 같다. 큰 목표를 세우고, 중간 목표와 할 일 목록을 만든다.</li>
+        </ul>
+        <h3>누가 누구에게 일을 주나 <span class="ts">05:50</span></h3>
+        <div class="shift" aria-label="일을 주는 방향의 변화">
+          <div><span class="tag">예전</span><b>사람이 에이전트에게 일을 준다</b><span class="muted">과제를 주고 결과를 받는다</span></div>
+          <span class="arrow" aria-hidden="true">→</span>
+          <div class="to"><span class="tag">이제</span><b>에이전트가 사람에게 일을 준다</b><span class="muted">사람은 목표를 준다. 에이전트는 설명이 필요할 때, 도움이 필요할 때, 복잡하거나 민감한 일의 최종 승인이 필요할 때 사람을 부른다</span></div>
+        </div>
+      </section>
+
+      <!-- 4 -->
+      <section id="attention">
+        <header><span class="num">04</span><h2>사람의 주의가 귀해진다 <span class="ts">06:10</span></h2></header>
+        <p>에이전트가 사람에게 일을 주기 시작하면 사람의 주의 <span class="en">attention</span>가 희소한 자원이 된다. 에이전트는 언제, 왜, 무엇을, 어떻게 알릴지 정해야 한다. 사람도 에이전트가 그걸 잘 정하도록 도와야 한다.</p>
+        <div class="callout">
+          <span class="title">딱 알맞은 정도 찾기 <span class="ts">06:30</span></span>
+          <span>발표자는 이걸 골디락스 <span class="en">Goldilocks</span> 수준, 곧 너무 많지도 적지도 않은 수준이라고 부른다. 중요한 일, 특히 사람 승인이 꼭 필요한 일은 알려야 한다. 중요하지 않은 알림을 쏟아내면 안 된다. 그러면 사람은 알림을 전부 무시한다.</span>
+        </div>
+        <p>발표자도 이 균형을 아직 못 맞췄다. <span class="ts">07:00</span> 업무용 개인 비서 에이전트에게 맡긴 선제 작업 몇 개가 너무 시끄러워서, 그 알림을 완전히 무시하고 있다고 한다.</p>
+        <p>주의를 아끼려면 두 가지가 크게 바뀌어야 한다. <strong>메모리</strong>, 그리고 에이전트가 일을 사람에게 보여 주는 방식인 <strong>UX</strong>다. 05~07 섹션이 메모리, 08 섹션이 UX를 다룬다.</p>
+      </section>
+
+      <!-- 5 -->
+      <section id="memory">
+        <header><span class="num">05</span><h2>메모리를 쌓는 세 가지 신호 <span class="ts">07:40</span></h2></header>
+        <p>메모리는 시간이 지나며 배운 정보다. 에이전트에서는 여러 번의 실행이나 세션에 걸쳐 배운 정보를 말한다. 길게 보면 에이전트가 과제나 목표를 더 잘하게 돕는다.</p>
+        <p>발표자는 메모리의 재료가 되는 신호를 세 가지로 나누고, 이메일을 돕는 개인 에이전트로 예를 든다. <span class="ts">09:40</span></p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>신호</th><th>뜻</th><th>이메일 에이전트의 예</th></tr></thead>
+            <tbody>
+              <tr><td>이미 있는 기록<br><span class="en">precedent</span></td><td>첫 실행 때 기존 정보로 <strong>메모리 씨앗</strong> <span class="en">memory seed</span>을 만든다. 에이전트가 나와 내 목표, 내 생활을 스스로 익히는 단계다</td><td>지난 메일로 배운다. 누구와 주고받았나. 누구에게 격식을 차리나. 어떤 관계가 중요한가. 답을 늦게 해서 곤란했던 메일은 누구 것이었나</td></tr>
+              <tr><td>사람의 피드백</td><td>실행 중에 받은 피드백을 다음 실행에 쓰도록 정리한다. 그러면 다음엔 피드백이 덜 필요하다</td><td>초안을 크게 고쳐 보냈다: 고친 내용이 비슷한 다음 초안의 재료다. 초안을 거절했다: 그것도 정보다. 초안을 아예 안 보냈다: 반응 없음도 신호다</td></tr>
+              <tr><td>결과<br><span class="en">outcome</span></td><td>실행이 좋은 결과를 냈는지, 실패나 나쁜 일로 이어졌는지 보고 배운다. 발표자는 에이전트가 실제 세상에서 일하기 시작한 지금에야 다룰 수 있는 새로운 신호라고 본다</td><td>내 메일에 답장이 왔나. 좋은 결과로 이어졌나. 답장이 없다면 왜인가</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <h3>이메일 에이전트의 흐름 <span class="ts">10:20</span></h3>
+        <ol class="plain">
+          <li>새 메일이 오면 에이전트가 반응한다.</li>
+          <li>메모리 씨앗을 바탕으로 답장할 만한지, 스팸인지 분류한다.</li>
+          <li>답장할 만하면 내 말투로 초안을 쓴다.</li>
+          <li>적어도 처음에는 보내기 전에 내가 승인한다.</li>
+        </ol>
+        <div class="callout">
+          <span class="title">결과로 생각하기 <span class="ts">11:40</span></span>
+          <span>발표자는 에이전트를 결과 중심으로 생각해 보라고 강하게 권한다. 에이전트가 처음 받은 메일만 알아서는 부족하다. 자기 행동이 어떤 결과를 낳았는지도 알아야 한다.</span>
+        </div>
+      </section>
+
+      <!-- 6 -->
+      <section id="dreaming">
+        <header><span class="num">06</span><h2>드리밍: 밤마다 배우는 에이전트 <span class="ts">12:00</span></h2></header>
+        <p>사람은 자는 동안 정보를 정리하고 배운다. 발표자 쪽에서는 에이전트가 경험에서 배우는 과정을 드리밍 <span class="en">dreaming</span>이라고 부른다.</p>
+        <ol class="plain">
+          <li>에이전트가 일하며 트레이스 <span class="en">trace</span>를 남긴다. 어떤 경로로 일했는지 적은 기록이다.</li>
+          <li>드리밍 작업이 트레이스, 사람의 피드백, 결과를 검토한다.</li>
+          <li>배울 만한 내용을 메모리로 정리한다.</li>
+          <li>다음 실행에서 에이전트가 그 메모리를 쓴다.</li>
+        </ol>
+        <blockquote>기억하는 건 쉽다. 무엇을 기억할지 아는 게 정말 어렵다.<cite>발표자의 말을 옮김 <span class="ts">12:40</span></cite></blockquote>
+
+        <h3>예: 슬라이드를 꾸미는 디자인 에이전트 <span class="ts">12:50</span></h3>
+        <ul class="plain">
+          <li>발표자는 LangChain 사내 디자인 에이전트 content studio로 이 발표 슬라이드를 꾸몄다.</li>
+          <li>밋밋한 Google Slides 원고를 주면, LangChain 파란색과 회사가 정한 글꼴을 입혀 준다.</li>
+          <li>슬라이드 글자는 모두 소문자다. 회사 브랜드 기준이 아니라 발표자 개인의 취향이다.</li>
+          <li>매일 밤 드리밍 작업이 이 에이전트와 나눈 대화를 훑어 "발표자의 개인 취향" 메모리 파일을 정리한다.</li>
+          <li>그래서 발표자는 소문자로 해 달라고 따로 말할 필요가 없었다. 다른 팀원이 쓰면 소문자가 적용되지 않는다.</li>
+        </ul>
+      </section>
+
+      <!-- 7 -->
+      <section id="matrix">
+        <header><span class="num">07</span><h2>알림의 네 가지 경우 <span class="ts">13:50</span></h2></header>
+        <p>발표자가 유용하다고 소개한 틀이다. 에이전트가 알렸는지, 그 일이 알릴 만했는지에 따라 네 경우가 나온다. 아래 표는 발표자의 설명을 표로 옮긴 것이다.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th></th><th>사람이 볼 만한 일</th><th>볼 필요 없는 일</th></tr></thead>
+            <tbody>
+              <tr><td>알렸다</td><td><strong>제때 알림</strong>. 사람이 루프에 들어가야 할 때 부른다. 바라는 경우다</td><td><strong>소음</strong>. 예: 뉴스레터나 스팸에 답장 초안을 만들어 부른다</td></tr>
+              <tr><td>안 알렸다</td><td><strong>놓친 기회</strong>. 신호를 제대로 못 읽었다. 결과가 가장 클 수 있는 경우다</td><td><strong>쓸모 있는 침묵</strong> <span class="en">useful silence</span>. 알리지 않는 게 최선인 경우가 많다</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>놓친 기회를 줄이려면 신호를 잘 읽을 만큼 튼튼한 메모리가 필요하다.</p>
+        <div class="callout">
+          <span class="title">침묵도 신호다 <span class="ts">14:40</span></span>
+          <span>사람이 어떤 일에 반응하지 않았는데 아무 탈이 없었다면, 앞으로도 조용히 두는 게 맞다. 이 사실을 메모리에 넣으면 쓸모 있는 침묵이 늘어난다.</span>
+        </div>
+      </section>
+
+      <!-- 8 -->
+      <section id="ux">
+        <header><span class="num">08</span><h2>UX: 에이전트가 사람을 부르는 방식 <span class="ts">15:00</span></h2></header>
+        <p>두 번째 축은 UX다. 에이전트가 어떤 경로로 사람에게 닿는지, 정보를 어떻게 보여 주는지의 문제다. 목표는 모두가 가진 짧은 주의를 최대한 잘 쓰는 것이다.</p>
+        <div class="pair">
+          <div class="card">
+            <span class="tag">1 · 검토 중심 화면 <span class="ts">15:20</span></span>
+            <p>이메일 초안을 한꺼번에 검토하는 화면을 둔다. 초안이 하나씩 Slack으로 오고 편하게 고칠 방법이 없으면 번거롭다. 발표자 팀은 개인 에이전트용 받은편지함 화면을 쓴다.</p>
+          </div>
+          <div class="card">
+            <span class="tag">2 · 이미 일하는 곳에서 <span class="ts">15:40</span></span>
+            <p>발표자는 이게 가장 중요할 수 있다고 본다. 에이전트를 찾아다니게 하면 안 된다. 발표자의 일은 대부분 Slack에서 한다. 코딩의 90%도 Slack으로 한다고 한다. 에이전트는 일이 준비되면 Slack에서 리뷰를 요청하고, 알맞은 리뷰어에게 후속 연락도 한다. 다만 이메일만은 검토에 맞춘 별도 받은편지함이 낫다고 한다.</p>
+          </div>
+          <div class="card">
+            <span class="tag">3 · 기본은 비동기 <span class="ts">16:30</span></span>
+            <p>늘 이어지는 대화처럼 느끼게 한다. 정말 사람이 봐야 할 일이면 급하게 끼어든다. 그렇지 않으면 검토 대기열에 쌓아 둔다.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 9 -->
+      <section id="autonomy">
+        <header><span class="num">09</span><h2>과최적화와 자율성 넓히기 <span class="ts">16:50</span></h2></header>
+        <p>목표를 주면 에이전트는 그 목표만 지나치게 최적화하는 경향이 있다. 발표자는 이걸 에이전트 루프의 아킬레스건, 곧 가장 큰 약점이라고 부른다. 목표를 향해 루프를 돌게 만들면 정말 잘 해낸다. 도메인 규칙이나 상식 수준의 조건을 무시하면서까지 해낸다.</p>
+        <div class="callout">
+          <span class="title">정렬 <span class="en">alignment</span>: 조건을 함께 준다</span>
+          <span>"X를 최적화하라"만 주지 않는다. "Y를 지키면서"를 분명히 적는다. Y는 그 분야의 규칙, 규제, 맥락이다.</span>
+        </div>
+
+        <h3>자율성의 점진적 공개 <span class="ts">17:40</span></h3>
+        <p>점진적 공개 <span class="en">progressive disclosure</span>는 필요한 것만 필요할 때 조금씩 보여 주는 설계 방법이다. 에이전트 설계에서는 이미 효과가 확인됐다. 컨텍스트 창이 한정돼 있으니, 과제에 맞는 정보만 그때그때 보여 준다.</p>
+        <p>발표자가 실험 중인 생각은 이 방법을 <strong>자율성</strong>에도 쓰는 것이다. 사람의 승인이 필요한 일을 조금씩 줄여 간다.</p>
+        <div class="shift" aria-label="자율성의 점진적 확대">
+          <div><span class="tag">처음</span><b>모든 일에 사람의 승인</b><span class="muted">메일 한 통 한 통에 내 확인을 받는다</span></div>
+          <span class="arrow" aria-hidden="true">→</span>
+          <div class="to"><span class="tag">신뢰가 쌓인 뒤</span><b>마지막 승인만 남긴다</b><span class="muted">메일은 알아서 보낸다. 코딩 작업은 마지막 승인만 받는다</span></div>
+        </div>
+        <p>이건 튼튼한 메모리가 있어야 가능하다. 에이전트가 사람의 취향을 배우고, 시간을 두고 신뢰를 얻어야 하기 때문이다.</p>
+      </section>
+
+      <!-- 10 -->
+      <section id="next">
+        <header><span class="num">10</span><h2>다음 과제: 주의 엔지니어링 <span class="ts">18:20</span></h2></header>
+        <p>발표자는 관심이 하네스 설계에서 에이전트 <strong>오케스트레이션</strong> <span class="en">orchestration</span>으로 옮겨 간다고 본다. 슬라이드에는 하네스가 "대체로 풀렸다"고 적었다. 다만 발표자는 에이전트마다 좋은 하네스를 설계하는 일은 여전히 아주 어렵다고 덧붙였다.</p>
+        <p>발표자가 말하는 오케스트레이션은 이런 문제를 다룬다.</p>
+        <ul class="plain">
+          <li>사람은 에이전트에 어디서 접근하나</li>
+          <li>에이전트끼리 어떻게 소통하나</li>
+          <li>1~2년 전에는 상상하지 못한 긴 기간 동안, 더 큰 목표를 어떻게 맡기나</li>
+        </ul>
+        <h3>컨텍스트 엔지니어링을 사람 쪽으로 뒤집기 <span class="ts">19:10</span></h3>
+        <div class="shift" aria-label="컨텍스트 엔지니어링에서 주의 엔지니어링으로">
+          <div><span class="tag">컨텍스트 엔지니어링</span><b>모델에게</b><span class="muted">과제에 맞는 컨텍스트를 알맞은 때에 준다. 발표자 말로는 지난 3년간 이야기해 온 주제다</span></div>
+          <span class="arrow" aria-hidden="true">→</span>
+          <div class="to"><span class="tag">주의 엔지니어링</span><b>사람에게</b><span class="muted">루프 안의 사람에게, 그 사람의 목표에 맞는 컨텍스트를 알맞은 때에 준다</span></div>
+        </div>
+        <p>이것이 발표 전체의 주장이다. 선제형 에이전트를 만드는 일은 선제성, 사람의 주의, 메모리 사이의 균형을 맞추는 일이다.</p>
+      </section>
+
+      <!-- 11 -->
+      <section id="qa-where">
+        <header><span class="num">11</span><h2>질의응답 ①: 메모리를 어디에 두고 누가 관리하나 <span class="ts">20:00</span></h2></header>
+        <h3>메모리, 스킬, 도구는 어떻게 나누나</h3>
+        <p><strong>질문</strong>: 이메일 쓰는 법은 메모리에도, 스킬에도 둘 수 있다. 진짜 기준은 실제로 보낸 메일, 곧 도구 호출 쪽에 있다. 어디에 둘지 판단하는 기준이 있나?</p>
+        <p><strong>답</strong>: 발표자는 기억을 세 종류로 나눠 생각한다. <span class="ts">20:40</span> 사람의 기억에 너무 맞추지는 않으려 하지만, 에이전트에게 어떤 정보를 줄지 정리하는 데 도움이 된다고 한다.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>종류</th><th>뜻</th><th>발표자가 두는 곳</th></tr></thead>
+            <tbody>
+              <tr><td>절차 기억<br><span class="en">procedural</span></td><td>어떤 일을 하는 방법</td><td><strong>스킬</strong>. "이 요청은 이렇게 처리하라"며 에이전트의 길을 잡아 주는 작업 흐름</td></tr>
+              <tr><td>의미 기억<br><span class="en">semantic</span></td><td>정보, 사실, 지식</td><td><strong>파일</strong>. 출발점으로 삼기 좋은 가장 단순한 방법</td></tr>
+              <tr><td>일화 기억<br><span class="en">episodic</span></td><td>예전에 나눈 상호작용</td><td><strong>지난 스레드와 세션 검색</strong></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>조직 메모리와 개인 메모리 <span class="ts">21:40</span></h3>
+        <ul class="plain">
+          <li>가장 어려운 구분은 조직 메모리와 개인 메모리다. LangChain 안에서도 자주 논쟁한다.</li>
+          <li>예: 발표자가 예전 LangChain 초록색을 더 좋아해도 지금의 LangChain 파란색을 써야 한다. 그래도 개인 취향을 조금 더할 여지는 있다.</li>
+          <li>LangChain 사내 에이전트에서는 <strong>조직 메모리가 항상 개인 메모리를 이긴다.</strong></li>
+        </ul>
+
+        <h3>권한은 어떻게 나누나 <span class="ts">22:10</span></h3>
+        <ul class="plain">
+          <li>역할에 따라 권한을 나눈다. 예: 영업 담당자와 deployed engineer는 GTM 에이전트에서 쓸 수 있는 권한이 다르다.</li>
+          <li>방법 자체는 RBAC, ABAC 같은 익숙한 접근 제어다.</li>
+          <li>그 위에 <strong>적시 컨텍스트</strong> <span class="en">just-in-time context</span>를 조립한다. 요청한 사람의 역할에 맞는 스킬, 메모리, 지침만 그때 넣는다.</li>
+        </ul>
+        <div class="callout warn">
+          <span class="title">아직 못 푼 문제: 여러 사람이 함께 쓸 때 <span class="ts">22:50</span></span>
+          <span>사내 에이전트가 Slack에 있다. 발표자의 메모리와 맥락이 실린 스레드에 다른 사람이 들어오면, 어떤 컨텍스트를 넣어야 할지 아직 답이 없다. 발표자는 진행 중인 문제라고 했다.</span>
+        </div>
+
+        <h3>조직 메모리 변경은 누가 승인하나 <span class="ts">23:10</span></h3>
+        <p>가장 관련 깊은 사례는 GTM 에이전트다. 사내 수백 명이 쓰고, 빠르게 고쳐 나가고 있다.</p>
+        <div class="pair">
+          <div class="card">
+            <span class="tag">개인 메모리</span>
+            <p>에이전트가 아무 제한 없이 추가한다. 예: "Sydney는 소문자를 좋아한다."</p>
+          </div>
+          <div class="card">
+            <span class="tag">조직 메모리</span>
+            <p>지금은 GTM 엔지니어링 팀을 거친다. 이 팀은 관련 부서와 가깝게 일한다. 마케팅 스킬에는 마케팅팀이, content studio 스킬에는 디자인팀이 크게 관여한다.</p>
+            <p class="verdict">PR 리뷰와 해당 팀과의 협의로 <b>꽤 신중하게</b> 관리한다.</p>
+          </div>
+        </div>
+        <p>발표자는 스킬이 아주 좁은 분야의 지식을 담기에 좋은 단위라고 본다.</p>
+      </section>
+
+      <!-- 12 -->
+      <section id="qa-when">
+        <header><span class="num">12</span><h2>질의응답 ②: 메모리를 언제, 무엇을 남기나 <span class="ts">24:40</span></h2></header>
+        <h3>메모리는 얼마나 자주 만드나</h3>
+        <p><strong>질문</strong>: 사건마다 메모리를 만들면 소문자 슬라이드 한 번에도 과하게 반응한다. 너무 늦게 만들면 취향이 바뀌는 속도를 못 따라간다. 이 균형을 어떻게 잡나?</p>
+        <p><strong>답</strong>: 발표자도 개인 에이전트의 드리밍 파이프라인으로 아직 고생 중이다. 메모리를 관리하는 일이 아주 어렵다고 다시 말한다. 발표자가 권하는 방식은 이렇다.</p>
+        <ul class="plain">
+          <li><strong>자주 도는 작업</strong>: 스레드를 훑어 쓸 만한 정보를 메모리에 넣는다.</li>
+          <li><strong>따로 도는 정리 작업</strong>: 중복 제거 같은 메모리 정리와 관리를 맡는다.</li>
+          <li>에이전트를 많이 쓸수록 메모리 작업도 많이 돌고, 메모리가 더 다듬어진다.</li>
+        </ul>
+        <div class="callout warn">
+          <span class="title">발표자의 실패담 <span class="ts">26:00</span></span>
+          <span>처음 만든 드리밍 작업은 무엇이든 기억하려 했다. 발표자가 준 피드백을 하나도 빠짐없이 저장했다. 그 대부분은 다른 콘텐츠에 일반화할 수 없는 것이었다.</span>
+        </div>
+
+        <h3>추천할 도구가 있나 <span class="ts">26:20</span></h3>
+        <p>특히 여러 사람이 쓰는 환경이라면 두 가지가 필요하다고 한다.</p>
+        <ul class="plain">
+          <li>사용자의 권한과 역할에 맞춰 적시 컨텍스트를 잘 조립하는 하네스</li>
+          <li>드리밍 파이프라인을 돌려 줄 인프라</li>
+        </ul>
+        <p>발표자는 시작점으로 LangChain의 에이전트 개발 플랫폼을 권했다. LangChain 오픈소스 위에 만든 플랫폼이라고 한다.</p>
+        <p class="note">발표자는 LangChain 소속이고, 이 추천에 대해 스스로 "편향돼 있다"고 밝혔다. 그 점을 감안해 읽자.</p>
+
+        <h3>시간에 따라 흐려지는 기억 <span class="ts">27:00</span></h3>
+        <p><strong>질문</strong>: 어제 한 일은 한 달 전 일보다 중요하다. 시간에 따른 감쇠는 어떻게 다루나?</p>
+        <p><strong>답</strong>: 발표자는 시간 감쇠 <span class="en">temporal decay</span>만이 아니라 중요도 <span class="en">salience</span>의 문제로 본다. 음식 주문을 돕는 에이전트로 예를 들었다. <span class="ts">27:40</span></p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>기억</th><th>다루는 법</th></tr></thead>
+            <tbody>
+              <tr><td>이번 주에 뉴욕에 있다</td><td>이번 주 주문은 뉴욕에서 한다. 잠깐만 중요하다</td></tr>
+              <tr><td>땅콩 알레르기가 있다</td><td>언제나 가장 먼저 떠올려야 한다</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>이 구분도 드리밍 파이프라인에서 할 일이다. 음식 주문은 분야가 아주 좁다. 그래서 파이프라인에 "알레르기는 이 파일에 있다. 큰 경고다" 같은 정보를 넣어 둬야 한다.</p>
+
+        <h3>말이 아니라 숫자로 저장한 취향 <span class="ts">28:10</span></h3>
+        <p><strong>질문</strong>: 지금은 메모리를 단어(토큰)로 저장한다. 어떤 취향은 수학적 표현이 더 맞지 않나?</p>
+        <p><strong>답</strong>: 발표자는 흥미로운 생각이지만 많이 해 보지는 않았다고 답했다. 기본 방침은 단순하게 시작해 복잡도를 조금씩 늘리는 것이다. 파일 기반 취향 메모리조차 드리밍 파이프라인을 아직 다 다루지 못했다고 한다. 예로 식당의 분위기를 들었다. "이 식당을 내가 좋아할까"는 말로만 담기 어려운 취향이다.</p>
+        <p><span class="ts">29:00</span> 발표자는 에이전트 개발이 선제형 쪽으로 가고 있다고 보며, 그 방향에 기대가 크다고 말하고 마쳤다.</p>
+      </section>
+
+      <!-- 13 -->
+      <section id="recap">
+        <header><span class="num">13</span><h2>핵심 정리</h2></header>
+        <ol class="plain">
+          <li>개인 에이전트의 가장 큰 특징은 <strong>선제성</strong>이다. 프롬프트가 아니라 사건과 일정에 반응해 움직인다.</li>
+          <li>그 바탕은 비동기 작업, 큰 목표, 메모리, 단일 스레드 네 가지다.</li>
+          <li>과제를 주던 관계가 뒤집힌다. 목표를 받은 에이전트가 사람에게 확인, 도움, 승인 같은 일을 준다.</li>
+          <li>그래서 <strong>사람의 주의가 가장 귀한 자원</strong>이 된다. 너무 시끄러운 에이전트는 무시당한다.</li>
+          <li>메모리는 세 신호로 쌓는다. <strong>기존 기록(메모리 씨앗), 사람의 피드백, 행동의 결과</strong>다.</li>
+          <li>수정, 거절, 무반응이 모두 피드백이다. <strong>침묵도 신호다.</strong></li>
+          <li>드리밍은 트레이스와 피드백을 주기적으로 검토해 메모리로 정리하는 작업이다. 어려운 건 <strong>무엇을 기억할지 고르는 일</strong>이다.</li>
+          <li>알림은 네 경우로 점검한다. 제때 알림, 소음, 놓친 기회, 쓸모 있는 침묵이다.</li>
+          <li>UX는 몰아서 검토하는 화면, 사람이 이미 일하는 곳, 기본은 비동기다. 급한 것만 끼어든다.</li>
+          <li>목표만 주면 과최적화한다. 지킬 조건을 함께 주고, 신뢰가 쌓이는 만큼 자율성을 넓힌다. 다음 과제는 사람에게 맞는 컨텍스트를 맞는 때에 주는 <strong>주의 엔지니어링</strong>이다.</li>
+        </ol>
+      </section>
+
+      <!-- 14 -->
+      <section id="quiz">
+        <header><span class="num">14</span><h2>점검 퀴즈</h2><p class="muted">답을 먼저 떠올린 뒤 눌러서 확인한다.</p></header>
+        <div class="quiz">
+          <details><summary><span class="qn">Q1</span><span>반응형 에이전트와 선제형 에이전트는 무엇에 반응하나?</span></summary><div class="answer">반응형은 사람이 준 프롬프트에 반응한다. 선제형은 환경의 사건에 반응한다. 사건은 실제 세상의 사건(메일 도착), 사용자가 정한 일정, 에이전트가 스스로 정한 일정의 세 종류다.</div></details>
+          <details><summary><span class="qn">Q2</span><span>발표자가 꼽은 개인 에이전트의 네 가지 바탕은?</span></summary><div class="answer">비동기 작업, 더 큰 목표, 메모리, 단일 스레드.</div></details>
+          <details><summary><span class="qn">Q3</span><span>"에이전트가 사람에게 일을 준다"는 건 어떤 때인가?</span></summary><div class="answer">에이전트가 설명이 필요할 때, 도움이 필요할 때, 복잡하거나 민감한 일의 최종 승인이 필요할 때.</div></details>
+          <details><summary><span class="qn">Q4</span><span>알림이 너무 많은 에이전트는 어떻게 되나? 발표자의 경험은?</span></summary><div class="answer">사람이 알림을 전부 무시한다. 발표자도 업무용 비서 에이전트의 선제 작업 몇 개가 너무 시끄러워서 그 알림을 완전히 무시하고 있다.</div></details>
+          <details><summary><span class="qn">Q5</span><span>메모리를 쌓는 세 가지 신호와 이메일 에이전트의 예는?</span></summary><div class="answer">이미 있는 기록: 지난 메일로 말투와 중요한 관계를 배운다. 사람의 피드백: 초안을 고치거나 거절하거나 안 보낸 것. 결과: 보낸 메일에 답장이 왔는지, 좋은 결과로 이어졌는지.</div></details>
+          <details><summary><span class="qn">Q6</span><span>발표자가 메모리에서 정말 어렵다고 한 것은?</span></summary><div class="answer">기억하는 일 자체가 아니라 무엇을 기억할지 고르는 일. 발표자의 첫 드리밍 작업은 일반화할 수 없는 피드백까지 모두 저장했다.</div></details>
+          <details><summary><span class="qn">Q7</span><span>알림의 네 경우 중 결과가 가장 클 수 있는 것은? 무엇으로 줄이나?</span></summary><div class="answer">놓친 기회. 에이전트가 신호를 제대로 못 읽어 알려야 할 일을 알리지 않은 경우다. 신호를 잘 읽을 만큼 튼튼한 메모리로 줄인다.</div></details>
+          <details><summary><span class="qn">Q8</span><span>발표자가 말한 UX의 세 원칙은?</span></summary><div class="answer">몰아서 검토하는 화면, 사람이 이미 일하는 곳(발표자는 Slack), 기본은 비동기. 급한 일만 끼어들고 나머지는 대기열에 쌓는다.</div></details>
+          <details><summary><span class="qn">Q9</span><span>목표만 준 에이전트의 약점과 그 대응은?</span></summary><div class="answer">목표를 과하게 최적화해 도메인 규칙이나 상식을 무시한다. "Y를 지키면서 X를 최적화하라"처럼 지킬 조건을 분명히 함께 준다.</div></details>
+          <details><summary><span class="qn">Q10</span><span>자율성의 점진적 공개란? 무엇이 있어야 가능한가?</span></summary><div class="answer">사람 승인이 필요한 일을 신뢰가 쌓이는 만큼 조금씩 줄이는 것. 예: 모든 메일 승인에서 마지막 승인만 남기기. 에이전트가 취향을 배우고 신뢰를 얻을 튼튼한 메모리가 있어야 한다.</div></details>
+          <details><summary><span class="qn">Q11</span><span>주의 엔지니어링은 컨텍스트 엔지니어링과 무엇이 다른가?</span></summary><div class="answer">대상이 다르다. 컨텍스트 엔지니어링은 모델에게 과제에 맞는 컨텍스트를 준다. 주의 엔지니어링은 사람에게 그 사람의 목표에 맞는 컨텍스트를 알맞은 때에 준다.</div></details>
+          <details><summary><span class="qn">Q12</span><span>발표자는 절차, 의미, 일화 기억을 각각 어디에 두나? 조직 메모리와 개인 메모리가 부딪히면?</span></summary><div class="answer">절차 기억은 스킬, 의미 기억은 파일, 일화 기억은 지난 스레드 검색. LangChain 사내 에이전트에서는 조직 메모리가 항상 이긴다.</div></details>
+        </div>
+      </section>
+
+      <!-- 15 -->
+      <section id="apply">
+        <header><span class="num">15</span><h2>내 에이전트에 적용하기</h2><p class="muted">발표 내용을 실행 항목으로 바꾼 것이다. 체크 표시는 이 브라우저에만 저장된다.</p></header>
+        <ul class="checklist">
+          <li><label><input type="checkbox" id="c1"><span>에이전트를 깨울 사건과 일정을 적는다<span class="how">실제 세상의 사건, 내가 정한 일정, 에이전트가 스스로 정할 일정으로 나눈다</span></span></label></li>
+          <li><label><input type="checkbox" id="c2"><span>첫 실행 전에 기존 기록으로 메모리 씨앗을 만든다<span class="how">예: 지난 메일에서 자주 연락하는 사람, 말투, 놓치면 곤란했던 메일을 뽑는다</span></span></label></li>
+          <li><label><input type="checkbox" id="c3"><span>수정, 거절, 무반응을 각각 신호로 남긴다<span class="how">확인: 내가 초안을 고친 내용이 다음 초안에 반영되는가</span></span></label></li>
+          <li><label><input type="checkbox" id="c4"><span>에이전트 행동의 결과를 추적한다<span class="how">예: 보낸 메일에 답장이 왔는가, 원하는 결과로 이어졌는가</span></span></label></li>
+          <li><label><input type="checkbox" id="c5"><span>드리밍 작업을 두 종류로 나눠 돌린다<span class="how">자주 도는 추출 작업과 중복을 지우는 정리 작업. 확인: 일반화할 수 없는 피드백까지 쌓이고 있지 않은가</span></span></label></li>
+          <li><label><input type="checkbox" id="c6"><span>지금 받는 알림을 네 경우로 나눠 본다<span class="how">내가 늘 넘기는 알림은 소음이다. 없애거나 대기열로 옮긴다</span></span></label></li>
+          <li><label><input type="checkbox" id="c7"><span>검토는 몰아서 하고, 알림은 내가 일하는 곳으로 받는다<span class="how">급한 것만 바로 끼어들게 한다</span></span></label></li>
+          <li><label><input type="checkbox" id="c8"><span>목표를 줄 때 지킬 조건을 함께 적는다<span class="how">"X를 최적화하라"가 아니라 "Y를 지키면서 X를 최적화하라"</span></span></label></li>
+          <li><label><input type="checkbox" id="c9"><span>승인 단계를 신뢰에 따라 줄여 갈 계획을 세운다<span class="how">처음에는 모든 발송을 승인하고, 기록이 쌓이면 마지막 승인만 남긴다</span></span></label></li>
+          <li><label><input type="checkbox" id="c10"><span>조직 메모리와 개인 메모리를 나눈다<span class="how">부딪히면 조직 메모리가 이긴다. 조직 메모리 변경은 리뷰를 거친다</span></span></label></li>
+          <li><label><input type="checkbox" id="c11"><span>늘 기억해야 할 것을 따로 표시한다<span class="how">예: 알레르기는 이번 주 위치 같은 잠깐의 정보와 다르게 다룬다</span></span></label></li>
+        </ul>
+      </section>
+
+      <!-- 16 -->
+      <section id="glossary">
+        <header><span class="num">16</span><h2>용어 정리</h2></header>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>용어</th><th>뜻</th></tr></thead>
+            <tbody>
+              <tr><td>선제형 에이전트</td><td>Proactive agent. 프롬프트를 기다리지 않고 사건이나 일정에 반응해 먼저 움직이는 에이전트</td></tr>
+              <tr><td>반응형 에이전트</td><td>Reactive agent. 사람이 프롬프트를 줘야 움직이는 에이전트</td></tr>
+              <tr><td>비동기 작업</td><td>Async work. 사람이 기다리지 않는 동안 뒤에서 진행되는 일</td></tr>
+              <tr><td>세션 / 단일 스레드</td><td>세션은 한 번 열고 닫는 대화 단위다. 단일 스레드는 세션을 나누지 않고 하나로 이어지는 대화다</td></tr>
+              <tr><td>메모리</td><td>여러 번의 실행에 걸쳐 배워, 다음 일을 더 잘하게 돕는 정보</td></tr>
+              <tr><td>메모리 씨앗</td><td>Memory seed. 첫 실행 때 기존 기록으로 만드는 초기 메모리</td></tr>
+              <tr><td>트레이스</td><td>Trace. 에이전트가 일하며 거친 경로를 적은 기록</td></tr>
+              <tr><td>드리밍</td><td>Dreaming. 트레이스, 피드백, 결과를 주기적으로 검토해 메모리로 정리하는 작업</td></tr>
+              <tr><td>쓸모 있는 침묵</td><td>Useful silence. 에이전트가 알리지 않는 게 최선인 경우</td></tr>
+              <tr><td>골디락스 수준</td><td>너무 많지도 적지도 않은 알맞은 정도</td></tr>
+              <tr><td>정렬</td><td>Alignment. 에이전트의 행동이 사람이 바라는 조건에서 벗어나지 않게 하는 것</td></tr>
+              <tr><td>점진적 공개</td><td>Progressive disclosure. 필요한 것만 필요할 때 조금씩 보여 주는 설계 방법</td></tr>
+              <tr><td>하네스</td><td>Harness. 모델을 감싸 도구, 순서, 규칙을 정해 주는 실행 틀</td></tr>
+              <tr><td>오케스트레이션</td><td>Orchestration. 에이전트에 접근하는 경로, 에이전트끼리의 소통, 긴 작업의 진행을 조율하는 일</td></tr>
+              <tr><td>컨텍스트 엔지니어링</td><td>Context engineering. 모델에게 과제에 맞는 정보를 알맞은 때에 주는 일</td></tr>
+              <tr><td>주의 엔지니어링</td><td>Attention engineering. 사람에게 그 사람의 목표에 맞는 정보를 알맞은 때에 주는 일</td></tr>
+              <tr><td>절차·의미·일화 기억</td><td>Procedural, semantic, episodic memory. 일하는 방법, 사실과 지식, 예전 상호작용에 대한 기억</td></tr>
+              <tr><td>스킬</td><td>Skill. 특정 일을 처리하는 방법을 묶어 에이전트에게 주는 작업 흐름</td></tr>
+              <tr><td>RBAC / ABAC</td><td>역할 기반 접근 제어 / 속성 기반 접근 제어. 누가 무엇을 쓸 수 있는지 정하는 방식</td></tr>
+              <tr><td>적시 컨텍스트</td><td>Just-in-time context. 요청 시점에 요청자의 역할에 맞는 스킬과 메모리만 골라 조립한 컨텍스트</td></tr>
+              <tr><td>GTM</td><td>Go-to-market. 영업, 마케팅처럼 제품을 시장에 내놓고 파는 일</td></tr>
+              <tr><td>시간 감쇠 / 중요도</td><td>Temporal decay / salience. 오래된 기억을 덜 중요하게 다루는 것 / 기억을 얼마나 앞에 두고 오래 다룰지의 정도</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 17 -->
+      <section id="timeline">
+        <header><span class="num">17</span><h2>영상 타임라인</h2></header>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>위치</th><th>내용</th></tr></thead>
+            <tbody>
+              <tr><td><span class="ts">00:00</span></td><td>인사</td></tr>
+              <tr><td><span class="ts">00:20</span></td><td>AI와 에이전트의 이정표</td></tr>
+              <tr><td><span class="ts">01:10</span></td><td>개인 에이전트의 특징: 선제성</td></tr>
+              <tr><td><span class="ts">01:20</span></td><td>네 가지 바탕: 비동기, 목표, 메모리, 단일 스레드</td></tr>
+              <tr><td><span class="ts">03:40</span></td><td>발표 순서</td></tr>
+              <tr><td><span class="ts">04:00</span></td><td>반응형에서 선제형으로</td></tr>
+              <tr><td><span class="ts">04:20</span></td><td>에이전트를 깨우는 사건과 일정</td></tr>
+              <tr><td><span class="ts">05:00</span></td><td>과제에서 목표로</td></tr>
+              <tr><td><span class="ts">05:50</span></td><td>에이전트가 사람에게 일을 준다</td></tr>
+              <tr><td><span class="ts">06:10</span></td><td>사람의 주의는 희소 자원</td></tr>
+              <tr><td><span class="ts">07:00</span></td><td>발표자의 시끄러운 비서 에이전트</td></tr>
+              <tr><td><span class="ts">07:40</span></td><td>메모리의 정의</td></tr>
+              <tr><td><span class="ts">08:00</span></td><td>메모리를 쌓는 세 신호</td></tr>
+              <tr><td><span class="ts">09:40</span></td><td>이메일 에이전트 예</td></tr>
+              <tr><td><span class="ts">11:40</span></td><td>결과 중심으로 생각하기</td></tr>
+              <tr><td><span class="ts">12:00</span></td><td>드리밍</td></tr>
+              <tr><td><span class="ts">12:50</span></td><td>content studio와 소문자 취향</td></tr>
+              <tr><td><span class="ts">13:50</span></td><td>알림의 네 가지 경우</td></tr>
+              <tr><td><span class="ts">14:40</span></td><td>침묵도 신호다</td></tr>
+              <tr><td><span class="ts">15:00</span></td><td>UX: 검토 중심 화면</td></tr>
+              <tr><td><span class="ts">15:40</span></td><td>이미 일하는 곳: Slack</td></tr>
+              <tr><td><span class="ts">16:30</span></td><td>기본은 비동기, 급할 때만 끼어들기</td></tr>
+              <tr><td><span class="ts">16:50</span></td><td>목표 과최적화와 정렬</td></tr>
+              <tr><td><span class="ts">17:40</span></td><td>자율성의 점진적 공개</td></tr>
+              <tr><td><span class="ts">18:20</span></td><td>하네스에서 오케스트레이션으로</td></tr>
+              <tr><td><span class="ts">19:10</span></td><td>주의 엔지니어링</td></tr>
+              <tr><td><span class="ts">20:00</span></td><td>질의응답: 메모리, 스킬, 도구 나누기</td></tr>
+              <tr><td><span class="ts">21:40</span></td><td>조직 메모리와 개인 메모리</td></tr>
+              <tr><td><span class="ts">22:10</span></td><td>역할 기반 권한, 여러 사람이 쓰는 문제</td></tr>
+              <tr><td><span class="ts">23:10</span></td><td>조직 메모리 변경 승인</td></tr>
+              <tr><td><span class="ts">24:40</span></td><td>메모리를 만드는 주기</td></tr>
+              <tr><td><span class="ts">26:20</span></td><td>추천 도구</td></tr>
+              <tr><td><span class="ts">27:00</span></td><td>시간 감쇠와 중요도, 숫자로 된 취향</td></tr>
+              <tr><td><span class="ts">29:00</span></td><td>마무리</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+    </div>
+
+    <footer class="end">
+      <span>같은 폴더의 다른 노트는 ai-engineer-digest/notes 에 있다</span>
+    </footer>
+  </main>
+</div>
+
+<script>
+// Remember checklist state per viewer; page works without storage.
+document.querySelectorAll('.checklist input[type="checkbox"]').forEach(box => {
+  const key = 'cjiIvQqN5eI:' + box.id;
+  try { box.checked = localStorage.getItem(key) === '1'; } catch (e) {}
+  box.addEventListener('change', () => {
+    try { localStorage.setItem(key, box.checked ? '1' : '0'); } catch (e) {}
+  });
+});
+</script>
+</body>
+</html>
