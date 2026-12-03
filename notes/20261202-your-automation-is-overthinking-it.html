@@ -1,0 +1,410 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>과하게 생각하는 자동화</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+<!--STYLE-->
+</head>
+<body>
+<nav style="max-width:72rem;margin:0 auto;padding:16px 16px 0;font-size:0.9375rem"><a href="../index.html">전체 노트 목록</a></nav>
+<div class="page">
+
+  <nav class="toc" aria-label="목차">
+    <h2>목차</h2>
+    <ol>
+      <li><a href="#stages">자동화의 세 단계</a></li>
+      <li><a href="#niche">빠른 모델이 들어갈 자리</a></li>
+      <li><a href="#systems">시스템 1과 시스템 2</a></li>
+      <li><a href="#demo">데모: 계좌 사기 조사</a></li>
+      <li><a href="#numbers">고객 사례의 속도와 비용</a></li>
+      <li><a href="#rerank">리랭킹 실험과 힐 클라이밍</a></li>
+      <li><a href="#tournament">토너먼트 전략</a></li>
+      <li><a href="#mining">이메일 분류: 범주를 다듬는 루프</a></li>
+      <li><a href="#distill">운영에서는 LLM을 뺀다</a></li>
+      <li><a href="#closing">마무리</a></li>
+      <li><a href="#recap">핵심 정리</a></li>
+      <li><a href="#quiz">점검 퀴즈</a></li>
+      <li><a href="#apply">내 팀에 적용하기</a></li>
+      <li><a href="#glossary">용어 정리</a></li>
+      <li><a href="#timeline">영상 타임라인</a></li>
+    </ol>
+  </nav>
+
+  <main>
+    <header class="hero">
+      <span class="eyebrow">학습 노트 · AI Engineer 발표 · 2026-12-02 · 16분 · 영어 발표 한글 정리</span>
+      <h1>자동화가 생각을 너무 많이 한다</h1>
+      <p class="lead">자동화의 모든 판단을 크고 느린 LLM에 맡길 필요는 없다. 작고 빠른 모델을 수천 번 부르는 구조를 잘 짜면, 간단한 판단은 훨씬 빠르고 싸게 끝난다. 깊은 조사가 필요할 때만 에이전트를 부른다.</p>
+      <div class="source">
+        <span>원본 영상: <a href="https://www.youtube.com/watch?v=L7hEflQAQeg" target="_blank" rel="noopener">Your Automation Is Overthinking It</a></span>
+        <span>발표: Chibi Vikram, Kevin Bernstein (UiPath)</span>
+      </div>
+      <p class="note">영어 발표의 자동 자막을 바탕으로 한글로 정리했다. 수치는 모두 발표자가 말한 것이고 원 출처를 따로 확인하지는 않았다. 발표의 중심인 빠른 모델의 이름은 자막에 "J" 또는 "Jev"로만 적혀 있다. 정확한 이름을 확인할 수 없어 이 노트에서는 들린 대로 Jev(추정)라고 쓴다. <span class="ts">mm:ss</span>는 영상 위치다.</p>
+    </header>
+
+    <div class="summary" style="margin-top:24px">
+      <span class="eyebrow">3분 요약</span>
+      <ol>
+        <li>자동화는 <strong>규칙대로 도는 RPA</strong>, <strong>에이전트 하나에 다 맡기기</strong>, <strong>정해진 흐름 안에 판단 지점만 LLM에 맡기기</strong> 순서로 바뀌어 왔다.</li>
+        <li>발표자들은 Jev(추정)라는 빠른 모델을 <strong>규칙 기반 처리와 에이전트 사이</strong>에 넣는다. 완전한 LLM만큼 똑똑하지는 않지만 매우 빠르고 병렬로 돌리기 쉽다.</li>
+        <li>빠른 판단은 <strong>시스템 1</strong>, 도구를 부르며 깊이 조사하는 일은 <strong>시스템 2</strong>에 맡기고, 둘 사이에 일을 넘긴다.</li>
+        <li>발표자에 따르면 워크플로 안의 LLM 호출을 Jev로 바꾼 고객은 <strong>약 50배 빨라졌고 7.1배 싸졌다.</strong></li>
+        <li>리랭킹에서 Jev를 그냥 부르면 점수가 0.866이었다. 밤새 전략을 탐색하게 했더니 <strong>토너먼트 방식</strong>으로 0.889까지 올랐다.</li>
+        <li>이메일 분류에서는 <strong>LLM이 범주를 만들고 Jev가 전체 메일을 분류하는 일</strong>을 여러 번 되풀이해 범주를 다듬었다.</li>
+        <li>범주가 정해지면 <strong>운영에서는 LLM이 필요 없다.</strong> 새 메일은 Jev만으로 분류하고 담당 팀에 알린다.</li>
+      </ol>
+    </div>
+
+    <div class="flow">
+
+      <!-- 1 -->
+      <section id="stages">
+        <header><span class="num">01</span><h2>자동화의 세 단계 <span class="ts">01:00</span></h2></header>
+        <p>두 발표자는 UiPath 소속이다. Chibi Vikram의 소개에 따르면 UiPath는 20년 동안 자동화를 해 왔고 1만 곳이 넘는 조직이 쓴다. 지금은 에이전트, 로봇, 사람을 한 흐름으로 묶는 계층을 만든다. 이 계층을 발표자는 에이전트 프로세스 오케스트레이션 <span class="en">agentic process orchestration</span>이라고 부른다. 며칠에서 몇 주씩 도는 자동화가 대상이다.</p>
+        <p>발표는 앞선 연사 Diego(추정)가 보여 준 슬라이드에서 출발한다. Chibi Vikram은 그 슬라이드의 구분이 자동화의 변화와 그대로 겹친다고 말한다.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>단계</th><th>방식</th><th>흐름을 정하는 주체</th></tr></thead>
+            <tbody>
+              <tr><td>전통적 소프트웨어 (RPA)</td><td>if-else 규칙대로 작업을 차례로 실행한다</td><td>사람이 미리 짠 규칙. 결과가 항상 같다</td></tr>
+              <tr><td>즉석 소프트웨어 <span class="en">just-in-time software</span></td><td>에이전트 하나에 도구 여러 개와 과제를 주고 끝내라고 한다</td><td>에이전트. 결과가 좋을 때도 나쁠 때도 있어 평가를 붙여 조금씩 끌어올렸다</td></tr>
+              <tr><td>에이전트 프로세스 오케스트레이션</td><td>정해진 호출 사이에 판단이 필요한 지점만 LLM에 맡긴다</td><td>정해진 흐름과 명확한 판단 지점. 에이전트에게 전부 넘기지 않는다</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="note">RPA <span class="en">robotic process automation</span>는 사람이 화면에서 하던 반복 작업을 소프트웨어 로봇이 규칙대로 대신하는 기술이다.</p>
+      </section>
+
+      <!-- 2 -->
+      <section id="niche">
+        <header><span class="num">02</span><h2>빠른 모델이 들어갈 자리 <span class="ts">02:10</span></h2></header>
+        <p>Chibi Vikram은 Jev가 <strong>규칙 기반 처리와 에이전트 사이</strong>의 좁은 자리에 꼭 맞는다고 본다. 모든 자동화에 끼워 넣을 수 있는 기초 부품이라는 설명이다.</p>
+        <div class="pair">
+          <div class="card">
+            <span class="tag">발표자가 꼽은 장점</span>
+            <ul>
+              <li>매우 빠르다</li>
+              <li>동시에 많이 돌릴 수 있다</li>
+              <li>기대보다 똑똑했다</li>
+            </ul>
+          </div>
+          <div class="card">
+            <span class="tag">발표자가 인정한 한계</span>
+            <ul>
+              <li>완전한 LLM만큼 똑똑하지는 않다</li>
+              <li>혼자 두면 덜 똑똑해 보일 수 있다</li>
+            </ul>
+            <p class="verdict">그래서 <b>어떤 구조로 부르느냐</b>가 중요하다. 뒤의 실험들이 이 이야기다.</p>
+          </div>
+        </div>
+        <p class="note">발표는 Jev가 어떤 종류의 모델인지, API가 무엇인지 따로 설명하지 않는다. API가 세 개라는 말만 나온다. 같은 행사의 앞선 발표를 들은 청중을 전제로 한 것으로 보인다.</p>
+      </section>
+
+      <!-- 3 -->
+      <section id="systems">
+        <header><span class="num">03</span><h2>시스템 1과 시스템 2 <span class="ts">03:30</span></h2></header>
+        <p>Kevin Bernstein은 UiPath Maestro Flow라는 제품을 소개한다. 사람, 로봇, 에이전트를 한 캔버스에서 엮는 도구다. 여기서 에이전트를 두 종류로 나눈다.</p>
+        <div class="pair">
+          <div class="card">
+            <span class="tag">시스템 1</span>
+            <p><strong>빠른 판단.</strong> 흐름 중간에서 짧은 질문에 바로 답한다.</p>
+            <p class="verdict">예: "이 거래는 사기인가, 아닌가?"</p>
+          </div>
+          <div class="card">
+            <span class="tag">시스템 2</span>
+            <p><strong>차근차근 깊이 조사.</strong> 에이전트가 도구를 부르며 더 오래 돈다.</p>
+            <p class="verdict">예: 은행 API를 불러 수취 계좌의 이력을 확인한다</p>
+          </div>
+        </div>
+        <p>핵심은 둘을 나누는 데서 끝나지 않는다. <strong>시스템 1이 "정보가 부족하다"고 판단하면 시스템 2로 넘기고, 조사 결과를 다시 시스템 1에 돌려준다.</strong> 이 주고받기가 반복되는 패턴이다.</p>
+      </section>
+
+      <!-- 4 -->
+      <section id="demo">
+        <header><span class="num">04</span><h2>데모: 계좌 사기 조사 <span class="ts">04:10</span></h2></header>
+        <p>고객이 은행 포털에서 예상하지 못한 48,000달러 거래를 발견하고 사기로 신고한다. 이 신고가 Maestro Flow의 흐름을 시작시킨다. 캔버스의 노드가 왼쪽에서 오른쪽으로 차례로 실행된다.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>순서</th><th>담당</th><th>한 일</th><th>결과</th></tr></thead>
+            <tbody>
+              <tr><td>1 <span class="ts">05:00</span></td><td>시스템 1 (Jev)</td><td>최근 카드 거래 60건을 가져와 한 건씩 사기 여부를 묻는다</td><td>1초도 안 되는 시간에 끝났다. 4건이 사기로 의심됐다</td></tr>
+              <tr><td>2 <span class="ts">05:20</span></td><td>시스템 1 (Jev)</td><td>1번과 동시에, 신고된 48,000달러 거래에 대해 "사기라고 판단할 정보가 충분한가"를 묻는다</td><td>점수를 매긴 결과 정보가 더 필요하다고 나왔다</td></tr>
+              <tr><td>3 <span class="ts">06:00</span></td><td>시스템 2 (에이전트)</td><td>더 오래 돌면서 은행 API를 부른다</td><td>수취 계좌가 그날 휴대폰에서 새로 만들어진 계좌였다. 사기 가능성이 높다는 신호다</td></tr>
+              <tr><td>4 <span class="ts">06:20</span></td><td>시스템 1 (Jev)</td><td>같은 질문을 다시 묻는다. "이제 증거가 충분한가"</td><td>충분하다고 답했다. 의심 활동 100%로 나왔다</td></tr>
+              <tr><td>5 <span class="ts">06:30</span></td><td>채점 모델</td><td>찾아낸 거래들과 시스템이 넘긴 정보를 합쳐 최종 점수를 낸다</td><td>1~5점 척도에서 4.97점. 사기로 판정했다</td></tr>
+              <tr><td>6 <span class="ts">06:40</span></td><td>사람</td><td>시스템 1과 시스템 2의 기록을 검토한다</td><td>사기 가능성을 확인하고 계좌를 동결한다 (보통의 다음 단계로 설명만 했다)</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="callout">
+          <span class="title">이 데모에서 볼 것</span>
+          <span>60건을 하나씩 따로 묻는 일은 느린 LLM으로는 부담스럽다. 빠른 모델이라 가능한 설계다. 또 비싼 에이전트는 "정보가 부족하다"는 판단이 나온 뒤에만 돈다. 마지막 결정은 사람이 기록을 보고 내린다.</span>
+        </div>
+      </section>
+
+      <!-- 5 -->
+      <section id="numbers">
+        <header><span class="num">05</span><h2>고객 사례의 속도와 비용 <span class="ts">07:00</span></h2></header>
+        <p>Kevin Bernstein은 워크플로 뒤에서 돌던 일반 LLM 호출을 Jev로 바꾼 고객들의 결과를 전한다. 속도는 약 50배 빨라졌고, 비용은 7.1배 싸졌다고 한다.</p>
+
+        <figure class="chart" aria-label="기존 LLM 호출을 100으로 놓은 비교: 처리 시간은 Jev로 바꾼 뒤 2, 비용은 Jev로 바꾼 뒤 약 14">
+          <span class="chart-title">LLM 호출을 Jev로 바꾼 뒤 (기존 LLM 호출 = 100)</span>
+          <div class="rows">
+            <div class="row">
+              <div class="row-head"><span>처리 시간 · 기존 LLM</span><span class="val">100</span></div>
+              <div class="track"><div class="fill" style="width:100%" title="처리 시간, 기존 LLM: 100"></div></div>
+            </div>
+            <div class="row">
+              <div class="row-head"><span>처리 시간 · Jev</span><span class="val">2 · 50배 빠름</span></div>
+              <div class="track"><div class="fill key" style="width:2%" title="처리 시간, Jev: 2 (50배 빠름)"></div></div>
+            </div>
+            <div class="row">
+              <div class="row-head"><span>비용 · 기존 LLM</span><span class="val">100</span></div>
+              <div class="track"><div class="fill" style="width:100%" title="비용, 기존 LLM: 100"></div></div>
+            </div>
+            <div class="row">
+              <div class="row-head"><span>비용 · Jev</span><span class="val">약 14 · 7.1배 쌈</span></div>
+              <div class="track"><div class="fill key" style="width:14.1%" title="비용, Jev: 약 14 (7.1배 쌈)"></div></div>
+            </div>
+          </div>
+          <div class="axis"><span>0</span><span>50</span><span>100</span></div>
+          <span class="caption">발표자가 말한 배수를 "기존 = 100"으로 바꿔 그렸다. 100 ÷ 50 = 2, 100 ÷ 7.1 ≈ 14.1. 짧을수록 좋다.</span>
+        </figure>
+
+        <p class="note">발표자는 UiPath 소속이고, 이 수치는 UiPath 제품 안에서 Jev를 쓴 고객 사례다. 어떤 작업을 어떤 LLM과 비교했는지는 발표에 나오지 않는다. 그 점을 감안해 읽자.</p>
+        <p>이어서 UiPath가 자기 제품 안에서 Jev를 어떻게 쓰는지로 넘어간다. 사례는 두 가지다. 리랭킹과 이메일 마이닝이다.</p>
+      </section>
+
+      <!-- 6 -->
+      <section id="rerank">
+        <header><span class="num">06</span><h2>리랭킹 실험과 힐 클라이밍 <span class="ts">07:40</span></h2></header>
+        <p>에이전트는 답하기 전에 관련 문서를 찾아 참고한다. 이 방식을 검색 증강 생성 <span class="en">RAG, retrieval augmented generation</span>이라고 한다. 문서는 청크 <span class="en">chunk</span>라는 작은 조각으로 나뉘어 있다. 먼저 관련 있어 보이는 조각을 넓게 찾고, 그중 질문에 가장 잘 맞는 조각을 다시 골라 LLM에 넘긴다. 이 다시 고르는 단계가 리랭킹 <span class="en">re-ranking</span>이다. 보통은 LLM이 맡는데, UiPath는 이 일을 Jev에 맡겨 보았다.</p>
+
+        <h3>밤새 전략을 찾게 하기 <span class="ts">08:30</span></h3>
+        <p>Chibi Vikram의 팀에는 리랭킹용 벤치마크와 평가 세트가 이미 있었다. 모델을 바꿀 때마다 품질을 확인하려고 오래 돌려 온 것이다. Jev를 받은 첫 주에 팀은 이 평가 세트로 힐 클라이밍 <span class="en">hill climbing</span> 하네스를 만들었다. 힐 클라이밍은 점수가 오르는 쪽으로 조금씩 바꿔 가며 더 나은 답을 찾는 방법이다.</p>
+        <ol class="plain">
+          <li><strong>목표를 준다.</strong> "LLM으로는 이 점수가 나온다."</li>
+          <li><strong>재료를 준다.</strong> "여기 Jev가 있고 API는 세 개다."</li>
+          <li><strong>과제를 준다.</strong> "이 점수에 닿는 전략을 찾아라."</li>
+          <li><strong>그대로 돌린다.</strong> 한 세션이 14시간 동안 밤새 돌았다.</li>
+        </ol>
+        <p>탐색은 Astra(추정)라는 도구에 맡겼다고 한다. 되는 전략과 안 되는 전략이 여럿 나왔고, 두 시간쯤마다 조금 더 나은 전략이 하나씩 나왔다.</p>
+
+        <figure class="chart" aria-label="리랭킹 평가 점수: Jev를 그대로 호출 0.866, 토너먼트 전략 0.889">
+          <span class="chart-title">리랭킹 평가 점수 (0~1)</span>
+          <div class="rows">
+            <div class="row">
+              <div class="row-head"><span>Jev를 그대로 호출</span><span class="val">0.866</span></div>
+              <div class="track"><div class="fill" style="width:86.6%" title="Jev를 그대로 호출: 0.866"></div></div>
+            </div>
+            <div class="row">
+              <div class="row-head"><span>Jev + 토너먼트 전략</span><span class="val">0.889</span></div>
+              <div class="track"><div class="fill key" style="width:88.9%" title="Jev + 토너먼트 전략: 0.889"></div></div>
+            </div>
+          </div>
+          <div class="axis"><span>0</span><span>0.5</span><span>1</span></div>
+          <span class="caption">같은 모델인데 부르는 구조만 바꿔 0.023점이 올랐다. 발표자는 0.866을 "매우 낮은" 점수라고 표현했다.</span>
+        </figure>
+        <p class="note">목표로 삼은 LLM의 점수가 얼마였는지, 0.889가 그 점수에 닿았는지는 발표에 나오지 않는다. 점수가 어떤 지표인지도 설명하지 않는다.</p>
+      </section>
+
+      <!-- 7 -->
+      <section id="tournament">
+        <header><span class="num">07</span><h2>토너먼트 전략 <span class="ts">10:10</span></h2></header>
+        <p>가장 좋은 점수를 낸 전략의 이름은 토너먼트 <span class="en">Tournament</span>다. 사람이 설계한 것이 아니라 힐 클라이밍 과정에서 나온 전략이다. 리랭킹을 다른 문제로 바꿔 푼다.</p>
+        <div class="shift" aria-label="리랭킹 방식의 변화">
+          <div><span class="tag">보통 방식</span><b>조각마다 점수를 매긴다</b><span class="muted">"이 조각은 질문과 얼마나 관련 있나"를 하나씩 묻는다</span></div>
+          <span class="arrow" aria-hidden="true">→</span>
+          <div class="to"><span class="tag">토너먼트</span><b>조각끼리 겨루게 한다</b><span class="muted">묶음 안에서 이긴 조각만 다음 라운드로 올린다</span></div>
+        </div>
+        <ol class="plain">
+          <li>조각들을 여러 묶음으로 나눈다.</li>
+          <li>묶음 안에서 조각끼리 "어느 쪽이 질문에 더 맞나"를 겨룬다. 여기에 Jev 호출이 수천 번 들어간다.</li>
+          <li>묶음마다 이긴 조각이 다음 라운드로 올라간다.</li>
+          <li>올라온 조각끼리 다시 겨룬다. 이 과정을 되풀이한다.</li>
+          <li>끝까지 남은 조각들이 가장 관련 있는 조각이다.</li>
+        </ol>
+        <div class="callout">
+          <span class="title">수천 번 불러도 1초 안쪽</span>
+          <span>Chibi Vikram에 따르면 Jev를 수천 번 부르는데도 전체가 1초 안에 끝났다. 이 전략으로 15배 빨라졌고, 실제 운영 중인 인덱스에서도 시험했다고 한다. 무엇과 비교해 15배인지는 분명히 말하지 않았다. 문맥으로는 LLM 리랭킹과 비교한 것으로 보인다.</span>
+        </div>
+        <p>팀이 얻은 결론은 이렇다. <strong>Jev는 조립용 부품이다.</strong> 혼자서는 덜 똑똑해 보여도, 부르는 구조를 바꾸면 같은 모델에서 더 나은 결과를 끌어낼 수 있다. 필요한 것은 그 부품을 쓰는 새 전략을 찾는 일이다.</p>
+      </section>
+
+      <!-- 8 -->
+      <section id="mining">
+        <header><span class="num">08</span><h2>이메일 분류: 범주를 다듬는 루프 <span class="ts">12:00</span></h2></header>
+        <p>두 번째 사례는 이메일 마이닝이다. 고객 지원 메일함에 메일이 수백만 통 쌓인 고객이 있다. 고객은 그 안에서 무슨 일이 있었는지 분석해 조치를 취하고 싶어 한다. 마이닝에는 여러 단계가 있는데 발표는 <strong>분류 단계</strong>만 다룬다.</p>
+        <p>어려운 점은 범주다. 메일을 다 읽어 보지 않고는 어떤 범주로 나눠야 할지 알기 어렵다. 예전에는 분류 모델을 파인튜닝했다. 파인튜닝 <span class="en">fine-tuning</span>은 이미 학습된 모델을 특정 작업의 데이터로 추가 학습시키는 일이다. 여기에 몇 시간에서 하루쯤 걸렸다.</p>
+        <p>이번에도 힐 클라이밍으로 새 패턴을 찾았다.</p>
+        <ol class="plain">
+          <li><strong>LLM이 범주 후보를 만든다.</strong> 예를 들어 "메일이 들어갈 범주는 이 15개"라고 제안한다.</li>
+          <li><strong>Jev가 메일 전체를 분류한다.</strong> 수백만 통을 모두 넣고 범주마다 얼마나 차는지 본다.</li>
+          <li><strong>범주의 상태를 확인한다.</strong> 제대로 안 차는 범주, 너무 많이 몰린 범주, 하나도 안 차는 범주가 드러난다.</li>
+          <li><strong>LLM이 범주를 고친다.</strong> 3번 결과를 보고 범주를 다시 짠다.</li>
+          <li><strong>다시 전체를 분류한다.</strong> 2~4번을 여러 번 되풀이한다.</li>
+        </ol>
+        <p>이 루프가 가능한 이유는 Jev가 싸기 때문이다. 수백만 통을 통째로 여러 번 다시 분류해도 부담이 없다. 끝에는 그 메일함에 꼭 맞는 범주 목록이 남는다. 메일함마다 범주가 완전히 다르기 때문에 이 맞춤 과정이 중요하다.</p>
+      </section>
+
+      <!-- 9 -->
+      <section id="distill">
+        <header><span class="num">09</span><h2>운영에서는 LLM을 뺀다 <span class="ts">13:40</span></h2></header>
+        <p>Chibi Vikram이 강조하는 대목이다. 범주를 찾는 동안 LLM이 한 일은 범주 목록 안에 남는다. 발표자의 표현으로는 지능을 범주로 증류한 것이다. 그래서 범주가 정해진 뒤에는 LLM이 더 필요 없다.</p>
+        <div class="shift" aria-label="준비 단계와 운영 단계의 차이">
+          <div><span class="tag">준비 단계 · 한 번</span><b>LLM + Jev</b><span class="muted">LLM이 범주를 만들고 고친다. Jev가 전체 메일을 반복해서 분류한다</span></div>
+          <span class="arrow" aria-hidden="true">→</span>
+          <div class="to"><span class="tag">운영 단계 · 매번</span><b>Jev만</b><span class="muted">새 메일이 오면 정해진 범주에 맞춰 분류하고, 범주에 따라 담당 팀에 메일을 보낸다</span></div>
+        </div>
+        <p>운영 흐름은 Maestro Flow로 만든다. 범주 목록만 받아 Jev를 부르고, "이 범주면 이 팀에 알린다"는 후속 조치 목록을 따른다. 발표자에 따르면 메일 처리 속도가 크게 올라, 메일이 오면 거의 실시간으로 담당자에게 알림이 갔다.</p>
+        <div class="callout">
+          <span class="title">두 사례의 공통점</span>
+          <span>리랭킹과 이메일 분류 모두 Jev를 한 번 불러 답을 얻지 않는다. 싸고 빠르다는 점을 이용해 수천 번, 여러 차례 부른다. 그리고 비싼 LLM은 꼭 필요한 곳에만 둔다. 리랭킹에서는 최종 답변에, 이메일 분류에서는 범주 설계에 둔다.</span>
+        </div>
+      </section>
+
+      <!-- 10 -->
+      <section id="closing">
+        <header><span class="num">10</span><h2>마무리 <span class="ts">14:40</span></h2></header>
+        <p>Chibi Vikram은 지난 석 달 동안 회사 Slack에 "이런 패턴을 찾았다"는 글이 매일 올라왔다고 전한다. 찾아낼 패턴과 전략이 아직 훨씬 많고, 지금은 겉만 건드린 단계라고 본다. 각자 찾은 전략을 서로 나누자고 청중에게 제안한다.</p>
+        <p>Kevin Bernstein은 UiPath Flow를 지금 무료로 써 볼 수 있다고 안내하며 발표를 끝낸다. 화면의 QR 코드로 들어가면 코딩 에이전트를 연결해 첫 자동화를 만들 수 있다는 설명이다.</p>
+        <p class="note">마지막 안내는 발표자 회사의 제품 홍보다. 발표 전체가 UiPath 제품 위에서 한 실험과 데모라는 점도 함께 기억해 두자.</p>
+      </section>
+
+      <!-- 11 -->
+      <section id="recap">
+        <header><span class="num">11</span><h2>핵심 정리</h2></header>
+        <ol class="plain">
+          <li>자동화는 RPA, 에이전트 하나에 다 맡기기, 정해진 흐름 속 판단 지점만 LLM에 맡기기 순서로 바뀌어 왔다.</li>
+          <li>발표의 주장은 제목 그대로다. <strong>자동화의 많은 판단은 크고 느린 LLM까지 필요하지 않다.</strong></li>
+          <li>Jev(추정)는 규칙 기반 처리와 에이전트 사이에 들어간다. 빠르고 병렬로 돌리기 쉽지만 완전한 LLM만큼 똑똑하지는 않다.</li>
+          <li><strong>시스템 1은 빠른 판단, 시스템 2는 도구를 쓰는 깊은 조사</strong>다. 시스템 1이 정보가 부족하다고 하면 시스템 2로 넘긴다.</li>
+          <li>사기 조사 데모는 거래 60건 개별 판정, 증거 충분성 확인, 은행 API 조사, 재확인, 최종 채점(4.97/5), 사람 검토 순서로 흘렀다.</li>
+          <li>발표자에 따르면 LLM 호출을 Jev로 바꾼 고객은 약 50배 빨라졌고 7.1배 싸졌다.</li>
+          <li>리랭킹에서 Jev를 그대로 부르면 0.866, <strong>토너먼트 전략</strong>으로 부르면 0.889였다. 모델은 같고 구조만 달랐다.</li>
+          <li>그 전략은 사람이 짜지 않았다. 기존 평가 세트로 힐 클라이밍 하네스를 만들어 14시간 돌린 결과다. <strong>좋은 평가 세트가 있어야 가능한 일이다.</strong></li>
+          <li>이메일 분류는 LLM이 범주를 만들고 Jev가 전체를 분류하는 루프를 되풀이해 범주를 다듬었다.</li>
+          <li>범주가 정해지면 운영에서는 LLM을 뺀다. <strong>비싼 모델의 판단을 한 번 정리해 두고, 싼 모델이 그 기준으로 매번 처리한다.</strong></li>
+        </ol>
+      </section>
+
+      <!-- 12 -->
+      <section id="quiz">
+        <header><span class="num">12</span><h2>점검 퀴즈</h2><p class="muted">답을 먼저 떠올린 뒤 눌러서 확인한다.</p></header>
+        <div class="quiz">
+          <details><summary><span class="qn">Q1</span><span>발표가 나눈 자동화의 세 단계는?</span></summary><div class="answer">규칙대로 도는 RPA, 에이전트 하나에 도구와 과제를 주고 맡기는 즉석 소프트웨어, 정해진 흐름 안에 판단 지점만 LLM에 맡기는 에이전트 프로세스 오케스트레이션.</div></details>
+          <details><summary><span class="qn">Q2</span><span>Jev(추정)는 어느 자리에 들어가나? 장점과 한계는?</span></summary><div class="answer">규칙 기반 처리와 에이전트 사이. 매우 빠르고 병렬로 돌리기 쉽다. 다만 완전한 LLM만큼 똑똑하지는 않다.</div></details>
+          <details><summary><span class="qn">Q3</span><span>시스템 1과 시스템 2는 각각 무슨 일을 하나?</span></summary><div class="answer">시스템 1은 "이 거래는 사기인가" 같은 빠른 판단을 한다. 시스템 2는 에이전트가 도구를 부르며 더 오래, 깊이 조사한다.</div></details>
+          <details><summary><span class="qn">Q4</span><span>사기 조사 데모에서 시스템 2는 언제 불렸고 무엇을 찾았나?</span></summary><div class="answer">시스템 1이 "사기라고 판단할 정보가 부족하다"고 답한 뒤에 불렸다. 은행 API로 수취 계좌가 그날 휴대폰에서 새로 만들어진 계좌라는 사실을 찾았다.</div></details>
+          <details><summary><span class="qn">Q5</span><span>데모의 마지막 단계는 누가 맡나?</span></summary><div class="answer">사람. 시스템 1과 시스템 2의 기록을 검토하고 계좌를 동결한다.</div></details>
+          <details><summary><span class="qn">Q6</span><span>LLM 호출을 Jev로 바꾼 고객의 결과로 발표자가 말한 숫자는?</span></summary><div class="answer">속도 약 50배, 비용 7.1배 절감. 비교 대상 작업과 모델은 발표에 나오지 않는다.</div></details>
+          <details><summary><span class="qn">Q7</span><span>리랭킹이란 무엇인가?</span></summary><div class="answer">RAG에서 먼저 넓게 찾은 문서 조각 가운데 질문에 가장 잘 맞는 조각을 다시 골라 LLM에 넘기는 단계.</div></details>
+          <details><summary><span class="qn">Q8</span><span>팀은 토너먼트 전략을 어떻게 찾았나?</span></summary><div class="answer">기존 리랭킹 평가 세트로 힐 클라이밍 하네스를 만들었다. LLM의 점수를 목표로 주고 Jev와 API 세 개로 그 점수에 닿는 전략을 찾게 했다. 한 세션이 14시간 돌았다.</div></details>
+          <details><summary><span class="qn">Q9</span><span>토너먼트 전략은 보통의 리랭킹과 무엇이 다른가?</span></summary><div class="answer">조각마다 관련도를 따로 매기지 않는다. 조각을 묶음으로 나눠 서로 겨루게 하고, 이긴 조각만 다음 라운드로 올리는 일을 되풀이한다. 점수는 0.866에서 0.889로 올랐다.</div></details>
+          <details><summary><span class="qn">Q10</span><span>이메일 분류에서 LLM과 Jev의 역할은?</span></summary><div class="answer">LLM은 범주 후보를 만들고, 분류 결과를 보고 범주를 고친다. Jev는 수백만 통을 전부 분류해 범주마다 얼마나 차는지 보여 준다.</div></details>
+          <details><summary><span class="qn">Q11</span><span>범주가 정해진 뒤 운영에서 LLM이 필요 없는 이유는?</span></summary><div class="answer">LLM이 한 판단이 범주 목록에 이미 담겨 있기 때문이다. 새 메일은 Jev가 그 범주에 맞춰 분류하면 된다.</div></details>
+        </div>
+      </section>
+
+      <!-- 13 -->
+      <section id="apply">
+        <header><span class="num">13</span><h2>내 팀에 적용하기</h2><p class="muted">발표 내용을 실행 항목으로 바꾼 것이다. 체크 표시는 이 브라우저에만 저장된다.</p></header>
+        <ul class="checklist">
+          <li><label><input type="checkbox" id="c1"><span>워크플로의 LLM 호출을 빠른 판단과 깊은 조사로 나눠 본다<span class="how">예/아니오, 분류, 점수 매기기는 빠른 판단 쪽이다</span></span></label></li>
+          <li><label><input type="checkbox" id="c2"><span>빠른 판단 호출을 작고 빠른 모델로 바꿔 품질을 비교한다<span class="how">확인: 같은 평가 세트에서 점수, 시간, 비용이 어떻게 달라지는가</span></span></label></li>
+          <li><label><input type="checkbox" id="c3"><span>"정보가 충분한가"를 먼저 묻고, 부족할 때만 에이전트를 부른다<span class="how">조사 결과를 받은 뒤 같은 질문을 다시 묻는다</span></span></label></li>
+          <li><label><input type="checkbox" id="c4"><span>모델을 바꿀 때 쓸 평가 세트를 미리 갖춘다<span class="how">평가 세트가 있어야 전략 탐색을 자동으로 돌릴 수 있다</span></span></label></li>
+          <li><label><input type="checkbox" id="c5"><span>한 번에 점수를 매기는 일을 여러 번 겨루는 구조로 바꿔 본다<span class="how">토너먼트처럼 묶음 안에서 겨루고 이긴 쪽만 올린다</span></span></label></li>
+          <li><label><input type="checkbox" id="c6"><span>분류 범주는 전체 데이터에 실제로 돌려 보고 고친다<span class="how">확인: 비어 있는 범주, 너무 몰린 범주가 있는가</span></span></label></li>
+          <li><label><input type="checkbox" id="c7"><span>준비 단계와 운영 단계의 모델을 따로 정한다<span class="how">기준을 만드는 데는 큰 모델, 매번 처리하는 데는 싼 모델</span></span></label></li>
+          <li><label><input type="checkbox" id="c8"><span>되돌리기 어려운 조치 앞에는 사람 검토를 둔다<span class="how">데모에서도 계좌 동결 전에 사람이 기록을 검토한다</span></span></label></li>
+        </ul>
+      </section>
+
+      <!-- 14 -->
+      <section id="glossary">
+        <header><span class="num">14</span><h2>용어 정리</h2></header>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>용어</th><th>뜻</th></tr></thead>
+            <tbody>
+              <tr><td>RPA</td><td>Robotic process automation. 사람이 하던 반복 작업을 소프트웨어 로봇이 규칙대로 대신하는 기술</td></tr>
+              <tr><td>결정적 흐름</td><td>Deterministic control flow. 같은 입력이면 항상 같은 순서로 실행되는 흐름</td></tr>
+              <tr><td>즉석 소프트웨어</td><td>Just-in-time software. 에이전트가 과제를 받고 그때그때 도구를 골라 일을 끝내는 방식</td></tr>
+              <tr><td>에이전트 프로세스 오케스트레이션</td><td>Agentic process orchestration. 에이전트, 로봇, 사람을 한 흐름으로 묶고, 판단 지점만 LLM에 맡기는 방식</td></tr>
+              <tr><td>Jev (추정)</td><td>발표의 중심인 빠른 모델. 자막에 "J", "Jev"로만 적혀 있어 정확한 이름은 확인하지 못했다</td></tr>
+              <tr><td>UiPath Maestro Flow</td><td>사람, 로봇, 에이전트를 한 캔버스에서 엮는 UiPath의 제품</td></tr>
+              <tr><td>시스템 1 / 시스템 2</td><td>빠른 판단을 하는 쪽과, 도구를 부르며 차근차근 깊이 조사하는 쪽</td></tr>
+              <tr><td>RAG</td><td>Retrieval augmented generation. 관련 문서를 먼저 찾아 그 내용을 참고해 답하게 하는 방식</td></tr>
+              <tr><td>청크</td><td>Chunk. 문서를 검색하기 좋게 나눈 작은 조각</td></tr>
+              <tr><td>리랭킹</td><td>Re-ranking. 먼저 찾은 조각들을 질문과의 관련도 순으로 다시 고르는 단계</td></tr>
+              <tr><td>평가 세트</td><td>Eval set. 모델이나 전략의 결과 품질을 재려고 모아 둔 문제와 정답 묶음</td></tr>
+              <tr><td>힐 클라이밍</td><td>Hill climbing. 점수가 오르는 쪽으로 조금씩 바꿔 가며 더 나은 답을 찾는 방법</td></tr>
+              <tr><td>하네스</td><td>모델을 감싸 도구, 순서, 채점을 정해 주는 실행 틀</td></tr>
+              <tr><td>토너먼트</td><td>조각을 묶음으로 나눠 서로 겨루게 하고 이긴 조각만 다음 라운드로 올리는 리랭킹 전략</td></tr>
+              <tr><td>이메일 마이닝</td><td>쌓인 메일에서 어떤 일이 일어났는지 분석해 내는 작업</td></tr>
+              <tr><td>파인튜닝</td><td>Fine-tuning. 이미 학습된 모델을 특정 작업의 데이터로 추가 학습시키는 일</td></tr>
+              <tr><td>증류</td><td>큰 모델이 한 판단을 더 작고 싼 형태로 옮겨 담는 것. 이 발표에서는 범주 목록에 담았다</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 15 -->
+      <section id="timeline">
+        <header><span class="num">15</span><h2>영상 타임라인</h2></header>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>위치</th><th>내용</th></tr></thead>
+            <tbody>
+              <tr><td><span class="ts">00:10</span></td><td>발표자와 UiPath 소개</td></tr>
+              <tr><td><span class="ts">01:00</span></td><td>자동화의 세 단계: RPA, 즉석 소프트웨어, 오케스트레이션</td></tr>
+              <tr><td><span class="ts">02:10</span></td><td>Jev(추정)가 들어갈 자리</td></tr>
+              <tr><td><span class="ts">03:10</span></td><td>Kevin Bernstein: UiPath Maestro Flow 소개</td></tr>
+              <tr><td><span class="ts">03:30</span></td><td>시스템 1과 시스템 2</td></tr>
+              <tr><td><span class="ts">04:10</span></td><td>데모 시작: 48,000달러 거래 신고</td></tr>
+              <tr><td><span class="ts">05:00</span></td><td>거래 60건을 한 건씩 판정, 4건 의심</td></tr>
+              <tr><td><span class="ts">05:20</span></td><td>정보가 충분한지 묻기</td></tr>
+              <tr><td><span class="ts">06:00</span></td><td>시스템 2 에이전트가 은행 API 조사</td></tr>
+              <tr><td><span class="ts">06:20</span></td><td>재확인과 최종 채점 4.97/5</td></tr>
+              <tr><td><span class="ts">06:40</span></td><td>사람 검토와 계좌 동결</td></tr>
+              <tr><td><span class="ts">07:00</span></td><td>고객 사례: 50배 빠르고 7.1배 싸다</td></tr>
+              <tr><td><span class="ts">07:40</span></td><td>리랭킹 문제 설명</td></tr>
+              <tr><td><span class="ts">08:30</span></td><td>Chibi Vikram: 힐 클라이밍 하네스, 14시간 탐색</td></tr>
+              <tr><td><span class="ts">09:30</span></td><td>점수 0.866에서 0.889로</td></tr>
+              <tr><td><span class="ts">10:10</span></td><td>토너먼트 전략</td></tr>
+              <tr><td><span class="ts">11:00</span></td><td>수천 번 호출해도 1초 안쪽, 15배 빠름</td></tr>
+              <tr><td><span class="ts">12:00</span></td><td>이메일 마이닝의 분류 단계</td></tr>
+              <tr><td><span class="ts">12:40</span></td><td>LLM이 범주를 만들고 Jev가 분류하는 루프</td></tr>
+              <tr><td><span class="ts">13:40</span></td><td>운영에서는 LLM을 뺀다</td></tr>
+              <tr><td><span class="ts">14:40</span></td><td>마무리: 패턴은 아직 많다</td></tr>
+              <tr><td><span class="ts">15:10</span></td><td>UiPath Flow 무료 체험 안내</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+    </div>
+
+    <footer class="end">
+      <span>같은 폴더의 다른 노트는 ai-engineer-digest/notes 에 있다.</span>
+    </footer>
+  </main>
+</div>
+
+<script>
+// Remember checklist state per viewer; page works without storage.
+document.querySelectorAll('.checklist input[type="checkbox"]').forEach(box => {
+  const key = 'L7hEflQAQeg:' + box.id;
+  try { box.checked = localStorage.getItem(key) === '1'; } catch (e) {}
+  box.addEventListener('change', () => {
+    try { localStorage.setItem(key, box.checked ? '1' : '0'); } catch (e) {}
+  });
+});
+</script>
+</body>
+</html>
