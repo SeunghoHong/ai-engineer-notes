@@ -1,0 +1,934 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>파일에서 데이터베이스로</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: one reading column (~68ch); on wide screens a sticky contents rail sits to its left */
+:root {
+  --bg: #F4F6F7;
+  --surface: #FFFFFF;
+  --ink: #17212B;
+  --muted: #586571;
+  --line: #D9E0E4;
+  --accent: #0B6B76;
+  --accent-soft: #DFEFF0;
+  --code-bg: #ECF0F2;
+  --bar-context: #A9B5BD;
+  --crit: #AF241C; --crit-bg: #FADFDC;
+  --font-display: "Gowun Batang", "AppleMyungjo", "Nanum Myeongjo", serif;
+  --font-body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --step--1: 0.875rem;
+  --step-0: 1rem;
+  --step-1: 1.2rem;
+  --step-2: 1.5rem;
+  --step-3: 2.1rem;
+  --radius: 8px;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0F151A; --surface: #161F26; --ink: #E3E9ED; --muted: #98A6B0; --line: #2A3640;
+    --accent: #5CC2CC; --accent-soft: #143238; --code-bg: #1B262E;
+    --bar-context: #4E5D68;
+    --crit: #FF8B82; --crit-bg: #3F1F1D;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0F151A; --surface: #161F26; --ink: #E3E9ED; --muted: #98A6B0; --line: #2A3640;
+  --accent: #5CC2CC; --accent-soft: #143238; --code-bg: #1B262E;
+  --bar-context: #4E5D68;
+  --crit: #FF8B82; --crit-bg: #3F1F1D;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: var(--step-0);
+  line-height: 1.75;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+.page {
+  max-width: 72rem;
+  margin: 0 auto;
+  padding-inline: 16px;
+  padding-block: 40px 80px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 40px;
+}
+@media (min-width: 1080px) {
+  .page { grid-template-columns: 220px minmax(0, 46rem); justify-content: center; gap: 56px; }
+}
+
+/* ---------- contents rail ---------- */
+.toc { font-size: var(--step--1); }
+.toc h2 {
+  font-family: var(--font-body); font-size: 0.75rem; font-weight: 600;
+  letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin: 0 0 8px;
+}
+.toc ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; counter-reset: toc; }
+.toc li { counter-increment: toc; }
+.toc a {
+  display: grid; grid-template-columns: 2ch 1fr; gap: 8px;
+  padding: 4px 8px; border-radius: 6px; color: var(--ink); text-decoration: none;
+}
+.toc a::before { content: counter(toc); color: var(--muted); font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.toc a:hover { background: var(--accent-soft); }
+.toc a:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+@media (min-width: 1080px) {
+  .toc { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 24px); align-self: start; max-height: calc(100vh - 48px); overflow-y: auto; }
+}
+@media (max-width: 1079px) {
+  .toc { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); padding: 16px; }
+  .toc ol { grid-template-columns: repeat(auto-fill, minmax(min(12rem, 100%), 1fr)); }
+}
+
+/* ---------- type ---------- */
+main { min-width: 0; }
+h1, h2, h3 { font-family: var(--font-display); font-weight: 700; line-height: 1.35; text-wrap: balance; margin: 0; }
+h1 { font-size: var(--step-3); letter-spacing: -0.01em; }
+h2 { font-size: var(--step-2); }
+h3 { font-size: var(--step-1); }
+p { margin: 0; max-width: 68ch; }
+a { color: var(--accent); text-underline-offset: 3px; }
+a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 2px; }
+strong { font-weight: 600; }
+code {
+  font-family: var(--font-mono); font-size: 0.9em;
+  background: var(--code-bg); padding: 1px 5px; border-radius: 4px;
+}
+.eyebrow { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.ts {
+  font-family: var(--font-mono); font-size: 0.8rem; font-weight: 500; color: var(--accent);
+  background: var(--accent-soft); padding: 1px 6px; border-radius: 4px; white-space: nowrap;
+  vertical-align: middle; font-variant-numeric: tabular-nums;
+}
+.en { font-family: var(--font-mono); font-size: max(0.82em, 12px); color: var(--muted); }
+.muted { color: var(--muted); }
+.note { font-size: var(--step--1); color: var(--muted); }
+
+/* ---------- sections ---------- */
+.flow { display: grid; gap: 16px; }
+section { display: grid; gap: 16px; padding-top: 40px; scroll-margin-top: 16px; }
+section + section { border-top: 1px solid var(--line); }
+section > header { display: grid; gap: 6px; }
+section > header .num { font-family: var(--font-mono); font-size: var(--step--1); color: var(--muted); }
+ul.plain, ol.plain { margin: 0; padding-left: 1.3em; display: grid; gap: 6px; max-width: 68ch; }
+
+/* ---------- hero ---------- */
+.hero { display: grid; gap: 16px; padding-bottom: 8px; }
+.hero .lead { font-size: var(--step-1); line-height: 1.6; }
+.source { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: var(--step--1); color: var(--muted); }
+
+.summary {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 20px; display: grid; gap: 12px;
+}
+.summary ol { margin: 0; padding-left: 1.3em; display: grid; gap: 8px; }
+
+/* ---------- bar charts ---------- */
+figure { margin: 0; }
+.chart {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 16px 20px; display: grid; gap: 14px; min-width: 0;
+}
+.chart .chart-title { font-weight: 600; font-size: var(--step--1); }
+.chart .rows { display: grid; gap: 12px; }
+.chart .row { display: grid; gap: 4px; }
+.chart .row-head { display: flex; justify-content: space-between; gap: 12px; font-size: var(--step--1); }
+.chart .row-head .val { font-family: var(--font-mono); font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.chart .track { position: relative; height: 14px; }
+.chart .fill {
+  position: absolute; left: 0; top: 0; bottom: 0; border-radius: 0 4px 4px 0;
+  background: var(--bar-context);
+}
+.chart .fill.key { background: var(--accent); }
+.chart .fill:hover { filter: brightness(1.08); }
+.chart .baseline {
+  position: absolute; top: -4px; bottom: -4px; width: 0; border-left: 2px dashed var(--muted);
+}
+.chart .axis { display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); border-top: 1px solid var(--line); padding-top: 4px; }
+.chart .caption { font-size: 0.8rem; color: var(--muted); }
+
+/* ---------- cards ---------- */
+.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr)); gap: 12px; }
+.card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 16px; display: grid; gap: 8px; align-content: start; min-width: 0;
+}
+.card .tag { font-family: var(--font-mono); font-weight: 500; font-size: var(--step--1); color: var(--muted); }
+.card ul { margin: 0; padding-left: 1.2em; display: grid; gap: 4px; }
+.card .verdict { font-size: var(--step--1); border-top: 1px solid var(--line); padding-top: 8px; }
+.card .verdict b { color: var(--accent); font-weight: 600; }
+
+/* ---------- tables ---------- */
+.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: var(--step--1); line-height: 1.6; }
+th, td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+tr:last-child td { border-bottom: 0; }
+th { font-weight: 600; color: var(--muted); background: var(--code-bg); white-space: nowrap; }
+td:first-child { font-weight: 600; }
+
+/* ---------- callouts ---------- */
+.callout {
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); background: var(--accent-soft);
+  padding: 12px 16px; border-radius: var(--radius); display: grid; gap: 6px; max-width: 68ch;
+}
+.callout.warn { border-color: color-mix(in srgb, var(--crit) 35%, transparent); background: var(--crit-bg); }
+.callout .title { font-weight: 600; }
+
+/* ---------- shift diagram ---------- */
+.shift { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 12px; align-items: stretch; }
+.shift > div { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; display: grid; gap: 6px; align-content: start; min-width: 0; }
+.shift > div.to { border-color: var(--accent); }
+.shift .arrow { align-self: center; color: var(--muted); font-size: 1.4rem; }
+.shift .tag { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); letter-spacing: 0.04em; }
+.shift .to .tag { color: var(--accent); }
+@media (max-width: 560px) {
+  .shift { grid-template-columns: minmax(0, 1fr); }
+  .shift .arrow { justify-self: center; transform: rotate(90deg); }
+}
+
+/* ---------- quote ---------- */
+blockquote {
+  margin: 0; padding: 4px 0 4px 20px; border-left: 1px solid var(--line); max-width: 68ch;
+  font-family: var(--font-display); font-size: var(--step-1); line-height: 1.6;
+}
+blockquote cite { display: block; margin-top: 6px; font-family: var(--font-body); font-size: var(--step--1); font-style: normal; color: var(--muted); }
+
+/* ---------- quiz ---------- */
+.quiz { display: grid; gap: 8px; }
+details { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+summary { cursor: pointer; padding: 12px 16px; font-weight: 500; list-style: none; display: grid; grid-template-columns: 2.5rem minmax(0, 1fr); gap: 4px; }
+summary::-webkit-details-marker { display: none; }
+summary .qn { font-family: var(--font-mono); color: var(--accent); }
+summary:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: var(--radius); }
+details[open] summary { border-bottom: 1px solid var(--line); }
+details .answer { padding: 12px 16px 14px calc(16px + 2.5rem + 4px); }
+@media (max-width: 480px) { details .answer { padding-left: 16px; } }
+
+/* ---------- checklist ---------- */
+.checklist { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.checklist label { display: grid; grid-template-columns: 1.25rem minmax(0, 1fr); gap: 10px; align-items: start; padding: 10px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); cursor: pointer; }
+.checklist input { margin: 5px 0 0; accent-color: var(--accent); width: 1rem; height: 1rem; }
+.checklist input:checked + span { color: var(--muted); text-decoration: line-through; }
+.checklist .how { display: block; font-size: var(--step--1); color: var(--muted); text-decoration: none; }
+
+footer.end { padding-top: 40px; border-top: 1px solid var(--line); margin-top: 40px; display: grid; gap: 8px; font-size: var(--step--1); color: var(--muted); }
+</style>
+</head>
+<body>
+<nav style="max-width:72rem;margin:0 auto;padding:16px 16px 0;font-size:0.9375rem"><a href="../index.html">전체 노트 목록</a></nav>
+<div class="page">
+
+  <nav class="toc" aria-label="목차">
+    <h2>목차</h2>
+    <ol>
+      <li><a href="#why">왜 파일을 구조화하나</a></li>
+      <li><a href="#attempts">앞선 다섯 번의 시도</a></li>
+      <li><a href="#target">목표 지도</a></li>
+      <li><a href="#tiers">컨텍스트의 세 층</a></li>
+      <li><a href="#pipeline">8단계 파이프라인</a></li>
+      <li><a href="#dedupe">목록 만들기와 중복 제거</a></li>
+      <li><a href="#classify">분류</a></li>
+      <li><a href="#parse">파싱</a></li>
+      <li><a href="#extract">추출</a></li>
+      <li><a href="#resolve">엔티티 해소</a></li>
+      <li><a href="#graph">그래프냐 테이블이냐</a></li>
+      <li><a href="#serve">에이전트에게 내주기</a></li>
+      <li><a href="#current">최신 상태 유지와 결론</a></li>
+      <li><a href="#recap">핵심 정리</a></li>
+      <li><a href="#quiz">점검 퀴즈</a></li>
+      <li><a href="#apply">내 팀에 적용하기</a></li>
+      <li><a href="#glossary">용어 정리</a></li>
+      <li><a href="#timeline">영상 타임라인</a></li>
+    </ol>
+  </nav>
+
+  <main>
+    <header class="hero">
+      <span class="eyebrow">학습 노트 · AI Engineer 발표 · 2026-12-03 · 27분 · 영어 발표 한글 정리</span>
+      <h1>20년 치 폴더를 에이전트가 읽는 데이터베이스로</h1>
+      <p class="lead">모델과 도구는 누구나 빌려 쓰니, 남는 경쟁력은 회사가 쌓아 온 기록이다. 사모펀드의 흩어진 파일을 Postgres 데이터베이스로 바꾸는 8단계 파이프라인을, 항상 가장 싼 방법부터 쓰는 원칙으로 따라간다.</p>
+      <div class="source">
+        <span>원본 영상: <a href="https://www.youtube.com/watch?v=EQHbmhPT4oY" target="_blank" rel="noopener">From Filesystems to Databases</a></span>
+        <span>발표: Joe Zein (Soal Labs 공동 창업자)</span>
+      </div>
+      <p class="note">영어 발표의 자동 자막을 바탕으로 한글로 정리했다. 수치와 사례는 모두 발표자가 인용한 것이고 원 출처를 따로 확인하지는 않았다. 자막에서 뭉개진 도구·회사 이름은 확실한 것만 알려진 이름으로 바로잡았다. 확실하지 않은 것은 들린 대로 쓰고 (추정)을 붙였다. 회사 이름은 영상 제목의 표기를 따랐다. <span class="ts">mm:ss</span>는 영상 위치다.</p>
+    </header>
+
+    <div class="summary" style="margin-top:24px">
+      <span class="eyebrow">3분 요약</span>
+      <ol>
+        <li>하네스, 모델, 도구, 스킬은 누구나 빌려 쓴다. 경쟁자가 빌릴 수 없는 것은 <strong>회사의 기록, 즉 컨텍스트</strong>뿐이다.</li>
+        <li>RAG, MCP 직접 연결, 결정 흔적 기록, 세컨드 브레인, 범용 하네스는 모두 벽에 부딪혔다. 지금 방향은 <strong>산업별 하네스 + 시스템 오브 레코드</strong>다.</li>
+        <li>목표는 20년 치 파일을 <strong>Postgres 데이터베이스</strong>로 옮기는 것이다. 에이전트는 MCP로 읽고, 쓰기는 사람 검토를 거친다.</li>
+        <li>파이프라인 8단계는 <strong>항상 가장 싼 방법부터</strong> 쓴다. 모델은 싼 방법이 못 한 것만 맡는다. 단계마다 사람 검토 화면이 있다.</li>
+        <li>가장 큰 일은 <strong>엔티티 해소</strong>다. 정규화, 블로킹, 공동 출현 그래프, Splink 확률, 클러스터링으로 같은 회사와 사람을 하나로 합친다.</li>
+        <li>기록은 관계형 DB에 둔다. <strong>그래프는 계산할 때만</strong> 잠깐 만들고, 결과는 행으로 되돌린다.</li>
+        <li>에이전트 도구 하나는 <strong>SQL 쿼리 하나</strong>다. 매번 같은 답이 나오고 행마다 출처가 붙는다. 70%만 맞는 도구는 아무도 안 쓰니, <strong>검토가 제품의 일부</strong>다.</li>
+      </ol>
+    </div>
+
+    <div class="flow">
+
+      <!-- 1 -->
+      <section id="why">
+        <header><span class="num">01</span><h2>왜 파일을 구조화하나 <span class="ts">00:30</span></h2></header>
+        <p>Soal Labs는 사모 시장<span class="en">private capital</span> 운용사를 돕는 데이터·AI 컨설팅이다. 엔지니어와 운영 인력 약 30명이 일한다. 작은 시니어 팀이 고객사 안에 들어가 함께 만든다. 이런 엔지니어를 FDE<span class="en">forward deployed engineer</span>라고 부른다.</p>
+        <p>고객사는 운용 자산 200억 달러에서 1,000억 달러 이상 규모다. 사모펀드, 사모 대출, 벤처캐피털, 부동산 전략을 아우른다. 만드는 것은 두 가지다.</p>
+        <ul class="plain">
+          <li><strong>데이터 기반</strong>: 흔히 온톨로지<span class="en">ontology</span>라 부르는 것. 사업에 무엇이 있고 서로 어떻게 이어지는지 정의한 형식 모델이다.</li>
+          <li><strong>AI 워크플로와 앱</strong>: 펀드레이징, 딜 발굴, 실사, 포트폴리오 모니터링 같은 영역.</li>
+        </ul>
+
+        <h3>AI 스택에서 빌리지 않는 한 층 <span class="ts">01:40</span></h3>
+        <p>테라바이트 단위의 파일을 왜 굳이 구조화하나. 발표자는 AI 스택을 다섯 층으로 나눠 답한다.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>층</th><th>무엇</th><th>누구 것</th></tr></thead>
+            <tbody>
+              <tr><td>하네스</td><td>채팅 창과 에이전트 실행 틀. ChatGPT, Claude, Codex, Claude Code</td><td>빌려 쓴다</td></tr>
+              <tr><td>모델</td><td>프런티어 모델</td><td>빌려 쓴다</td></tr>
+              <tr><td>도구</td><td>MCP 서버, 커넥터</td><td>빌려 쓴다</td></tr>
+              <tr><td>스킬</td><td>일 처리 지침서(플레이북)</td><td>빌려 쓴다. 마켓에서 공유되고, 스킬을 쓰는 스킬까지 있다</td></tr>
+              <tr><td>데이터</td><td>회사의 기록 = 컨텍스트</td><td><strong>우리 것</strong></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>위의 네 층은 분기마다 좋아진다. 하지만 모든 회사에 똑같이 좋아진다. 스킬은 한때 회사 고유 자산으로 여겨졌다. 지금은 너무 얇아서 누구나 쓰고 누구나 베낀다.</p>
+
+        <h3>회사 데이터 없이 나온 MD의 노하우 <span class="ts">02:40</span></h3>
+        <p>발표자 팀은 대형 크레딧 펀드의 매니징 디렉터(MD)와 AI 전략을 논의했다. 실제로 검토 중인 딜을 놓고 물었다. "애널리스트는 바로 못 잡는데, 당신은 처음 보자마자 떠올리는 것이 무엇인가?"</p>
+        <p>답은 <strong>고객 집중도</strong><span class="en">customer concentration</span>였다. 매출이 소수 고객에 몰려 있는 위험이다.</p>
+        <p>팀은 회사 데이터를 하나도 넣지 않은 새 세션을 열었다. 프런티어 모델에 같은 딜을 설명하고, 크레딧 투자자가 무엇을 물어야 하는지 물었다. 고객 집중도가 거의 첫 번째로 나왔다. 그 MD가 수년간 쌓았다는 논지가 그대로 돌아온 것이다.</p>
+        <blockquote>추론은 이미 범용품이 됐다. 모델이 인터넷에서 끌어낼 수 있는 것은 경쟁력이 아니다.<cite>발표자의 말을 옮김</cite></blockquote>
+        <p>경쟁자가 빌릴 수 없는 것은 맨 아래 층이다. 회사의 기록, 관계, 누구를 아는지, 과거 결정과 그 이유, 실패한 이유가 여기에 든다. 발표자는 그래서 2026년이 "컨텍스트의 해"였다고 말한다. <span class="ts">03:50</span></p>
+        <p class="note">Soal Labs는 바로 이런 데이터 기반을 만들어 주는 일을 한다. "남는 건 컨텍스트뿐"이라는 주장은 그 점을 감안해 읽자.</p>
+      </section>
+
+      <!-- 2 -->
+      <section id="attempts">
+        <header><span class="num">02</span><h2>앞선 다섯 번의 시도 <span class="ts">04:10</span></h2></header>
+        <p>업계는 모델에 회사 맥락을 넣으려고 여러 방법을 썼다. 각각 어디서 막혔는지가 이 발표의 출발점이다.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>방법</th><th>생각</th><th>막힌 곳</th></tr></thead>
+            <tbody>
+              <tr><td>RAG <span class="ts">04:10</span><br><span class="muted">2023~2024</span></td><td>문서를 조각<span class="en">chunk</span>으로 나눠 임베딩으로 바꾼다. 질문과 의미가 가장 가까운 조각 몇 개(top-K)를 가져와 답한다</td><td>중복이 많은 파일 더미에서는 답이 들쭉날쭉하다. 검색만 하니 천 개 파일의 숫자를 더하지 못한다. 같은 질문에도 날마다 다른 조각을 가져온다</td></tr>
+              <tr><td>MCP 직접 연결 <span class="ts">05:10</span></td><td>에이전트가 CRM, 파일 공유, 데이터 웨어하우스에 실시간으로 붙는다</td><td>사모 시장의 시스템은 쪼개져 있고 지저분하고 절반은 비어 있다. 모델이 실행 중에 머릿속으로 조인하다 뻔한 관계를 놓친다. 느리고 토큰도 많이 쓴다</td></tr>
+              <tr><td>컨텍스트 그래프 <span class="ts">05:40</span><br><span class="muted">2025년 12월 무렵</span></td><td>VC인 Foundation Capital이 처음 이름 붙였다. 기록 시스템은 "무엇이 있었나"만 남기고 "왜"는 남기지 않는다. 그러니 결정 흔적을 기록하자: 쓴 입력, 적용한 규칙, 예외를 승인한 사람</td><td>방향은 맞다. 하지만 앞으로의 "왜"만 쌓인다. 대부분의 업무에는 스키마도 결정 기록도 없어 출발점이 없다(콜드 스타트). 아직 이론에 가깝다</td></tr>
+              <tr><td>세컨드 브레인 <span class="ts">06:20</span></td><td>Karpathy가 띄운 방식. LLM이 마크다운 노트 폴더를 관리하며 들은 것을 쌓는다</td><td>한 사람에게는 훌륭하다. 회사에는 공유된 진실, 권한, 집계 방법이 없어 금방 엉망이 된다</td></tr>
+              <tr><td>범용 하네스 <span class="ts">06:50</span><br><span class="muted">2025년 말</span></td><td>Claude Code, Claude Cowork처럼 계획, 도구 호출, 기억, 스킬을 갖춘 에이전트 루프. 컴퓨터를 조작하고 오래 걸리는 일도 한다</td><td>읽고 쓸 단일 진실 원천이 없다. 파일 검색이나 화면 조작에 기대니 느리고 비싸고 결과가 매번 다르다</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>지금의 답: 산업별 하네스 <span class="ts">07:20</span></h3>
+        <p>한 산업만을 위한 하네스를 시스템 오브 레코드 위에 올린다. 시스템 오브 레코드<span class="en">system of record</span>는 한 영역의 정본 데이터를 담는 단일 데이터베이스다. 같은 업계 고객사는 비슷하게 일하므로 스키마도 비슷하다.</p>
+        <p>발표자는 이것이 지금 스타트업에서 가장 뜨거운 범주라고 한다. 법률의 Harvey와 Legora, 금융의 Broco(추정)를 예로 들었다.</p>
+        <div class="shift" aria-label="컨텍스트를 주는 방식의 변화">
+          <div><span class="tag">지금까지</span><b>모델이 그때그때 파일을 뒤진다</b><span class="muted">검색, 실시간 조인, 화면 조작</span></div>
+          <span class="arrow" aria-hidden="true">→</span>
+          <div class="to"><span class="tag">앞으로</span><b>정리된 데이터베이스를 읽는다</b><span class="muted">산업별 스키마 위에 올린 하네스</span></div>
+        </div>
+      </section>
+
+      <!-- 3 -->
+      <section id="target">
+        <header><span class="num">03</span><h2>목표 지도 <span class="ts">07:50</span></h2></header>
+        <p>발표 나머지 전체의 지도다. 왼쪽에서 오른쪽으로 흐른다.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>자리</th><th>무엇</th></tr></thead>
+            <tbody>
+              <tr><td>왼쪽: 지식이 사는 곳</td><td>파일, 이메일, 통화 녹취, 기존 시스템(CRM, iLevel 같은 포트폴리오 모니터링, 펀드 관리사 DB)</td></tr>
+              <tr><td>가운데: 파이프라인</td><td>이 발표의 주제. 전체 아카이브를 한 번 훑어 채우고(백필), 이후 매일 밤 새 파일만 처리한다. 결과는 Postgres에 쓴다</td></tr>
+              <tr><td>앞으로 들어오는 문서</td><td>입력 화면<span class="en">intake UI</span>이 문서가 도착하는 순간 구조를 잡는다. 나중에 누가 다시 파낼 필요가 없다</td></tr>
+              <tr><td>오른쪽: 하네스</td><td>MCP로 읽는다. 쓰기는 사람 검토를 거친 것만 들어간다</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>데이터베이스에 담는 다섯 엔티티 <span class="ts">09:00</span></h3>
+        <p>대부분의 펀드는 이 스키마의 어떤 변형에 들어맞는다고 발표자는 본다. 엔티티마다 명목상 집이 있지만, 실제로는 비어 있는 곳이 많다.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>엔티티</th><th>뜻</th><th>보통 있는 곳</th></tr></thead>
+            <tbody>
+              <tr><td>사람</td><td>개인</td><td>CRM. 대개 절반만 채워져 있다</td></tr>
+              <tr><td>계정 <span class="en">accounts</span></td><td>조직: LP, 스폰서, 대주, 자문사</td><td>CRM</td></tr>
+              <tr><td>딜</td><td>검토한 거래</td><td>제대로 된 시스템이 거의 없다. 가끔 DealCloud(사모 시장용 CRM)</td></tr>
+              <tr><td>산업</td><td>업종 분류</td><td>잘해야 외부 데이터 제공 업체</td></tr>
+              <tr><td>지표·재무</td><td>실적 수치</td><td>iLevel, Chronograph 같은 포트폴리오 모니터링 도구. 가장 잘 갖춰졌지만 보유한 회사만 있다. 검토하고 넘긴 수천 건은 없다</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>그 아래에 진짜 기록이 있다. 20년 넘게 쌓인 테라바이트 단위의 폴더, 받은편지함, 메모, 통화 녹취다.</p>
+      </section>
+
+      <!-- 4 -->
+      <section id="tiers">
+        <header><span class="num">04</span><h2>컨텍스트의 세 층 <span class="ts">09:50</span></h2></header>
+        <p>"컨텍스트"는 막연한 말이다. 발표자는 이를 기관 지식<span class="en">institutional knowledge</span>의 세 층으로 나눈다. 위층은 아래층으로 만든다.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>층</th><th>내용</th><th>만드는 법</th></tr></thead>
+            <tbody>
+              <tr><td>3 · 파생 지식</td><td>판단, 절차, 선호</td><td>아래 층의 사실과 관계에서 끌어낸다</td></tr>
+              <tr><td>2 · 시스템 오브 레코드</td><td>사실과 그 사이의 관계</td><td>증거에서 사실을 추출하고, 어떤 언급이 같은 회사·사람인지 해소한다</td></tr>
+              <tr><td>1 · 원자료 증거</td><td>파일, 이메일, 녹취, 기존 시스템에 적힌 것</td><td>이미 있다</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="callout">
+          <span class="title">추적 가능성</span>
+          <span>모든 층은 자기가 나온 원본 문서까지 거슬러 올라갈 수 있어야 한다.</span>
+        </div>
+
+        <h3>판단의 세 재료</h3>
+        <p>발표자는 판단을 만드는 재료 셋을 섞지 말고 따로 두라고 한다.</p>
+        <ul class="plain">
+          <li><strong>논지</strong><span class="en">thesis</span>: 파트너가 내세우는 것.</li>
+          <li><strong>규칙</strong><span class="en">rules</span>: 일부러 글로 써 둔 것.</li>
+          <li><strong>학습</strong><span class="en">learnings</span>: 과거 딜에서 추론한 것. 추론이라서 근거가 얼마나 강한지를 함께 단다.</li>
+        </ul>
+
+        <h3>암묵지는 어디서 오나 <span class="ts">10:40</span></h3>
+        <p>대부분 같은 파일에서 나온다. 인터뷰도 빈틈을 메워 주지만 유일한 출처는 아니다.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>출처</th><th>담긴 것</th></tr></thead>
+            <tbody>
+              <tr><td>프레임워크</td><td>판단을 압축해 둔 것. 시작점으로 좋다</td></tr>
+              <tr><td>IC 메모</td><td>논지, 그리고 사람들이 짚은 위험</td></tr>
+              <tr><td>과거 이메일, 스크리닝 노트</td><td><strong>회사가 거절한 건.</strong> 발표자는 이것을 어느 아카이브에서나 가장 덜 쓰이는 신호라고 본다</td></tr>
+              <tr><td>IC 회의 녹취</td><td>논쟁: 누가 무엇에 반대했나. 남아 있는 경우가 드물다</td></tr>
+              <tr><td>재무 모델의 버전 기록</td><td>초안 사이에 어떤 가정이 바뀌었나</td></tr>
+              <tr><td>보드 팩</td><td>결과. 처음 논지를 채점할 수 있다</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>파이프라인은 같다. 숫자 대신 판단을 뽑도록 만든 스키마를 쓸 뿐이다.</p>
+      </section>
+
+      <!-- 5 -->
+      <section id="pipeline">
+        <header><span class="num">05</span><h2>8단계 파이프라인 <span class="ts">11:30</span></h2></header>
+        <p>발표의 대부분은 이 파이프라인을 어떻게 만드는지다. 원칙은 하나다. <strong>항상 가장 싼 방법부터 쓴다.</strong> 모델은 더 싼 방법이 처리하지 못한 것만 만진다.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>단계</th><th>하는 일</th><th>대표 도구</th></tr></thead>
+            <tbody>
+              <tr><td>1 목록 <span class="en">crawl</span></td><td>모든 파일을 나열한다. 메타데이터만 읽는다</td><td>파일 저장소 API, libmagic</td></tr>
+              <tr><td>2 중복 제거 <span class="en">dedupe</span></td><td>같은 파일과 옛 버전을 걸러낸다</td><td>hashlib, datasketch</td></tr>
+              <tr><td>3 분류 <span class="en">classify</span></td><td>쓸모없는 파일을 빼고, 파일마다 얼마나 공들일지 정한다</td><td>규칙, 작은 모델</td></tr>
+              <tr><td>4 파싱 <span class="en">parse</span></td><td>페이지를 텍스트로 바꾼다</td><td>PyMuPDF, OCR, VLM, openpyxl</td></tr>
+              <tr><td>5 추출 <span class="en">extract</span></td><td>타입이 정해진 스키마를 채운다</td><td>spaCy, GLiNER, Claude</td></tr>
+              <tr><td>6 해소 <span class="en">resolve</span></td><td>여러 언급을 하나의 엔티티로 합친다</td><td>Splink, NetworkX, pg_trgm</td></tr>
+              <tr><td>7 적재 <span class="en">load</span></td><td>행을 Postgres에 쓴다</td><td>Postgres</td></tr>
+              <tr><td>8 제공 <span class="en">serve</span></td><td>에이전트에게 내준다</td><td>MCP 서버</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="callout">
+          <span class="title">단계마다 사람 검토 화면</span>
+          <span>모든 단계 아래에 검토 화면이 하나씩 있다. 사람이 중복, 분류, 추출한 필드, 병합을 확정한다.</span>
+        </div>
+        <p>도구 상당수는 지식 그래프 쪽에서 왔다. 차이는 결과가 전부 <strong>테이블</strong>에 들어간다는 점이다.</p>
+      </section>
+
+      <!-- 6 -->
+      <section id="dedupe">
+        <header><span class="num">06</span><h2>목록 만들기와 중복 제거 <span class="ts">12:30</span></h2></header>
+        <p>1단계와 2단계는 모델을 한 번도 부르지 않는다.</p>
+
+        <h3>목록: 메타데이터만 읽는다</h3>
+        <ul class="plain">
+          <li>파일 저장소가 제공하는 API로 메타데이터만 읽는다.</li>
+          <li>libmagic은 Unix <code>file</code> 명령 뒤에 있는 라이브러리다. 파일의 첫 바이트를 보고 진짜 형식을 알아낸다. 확장자가 뭐라고 하든 상관없다.</li>
+          <li>메타데이터만으로도 많은 것을 안다. 시트 이름을 보면 재무 모델인지 연락처 목록인지 갈린다. 폴더 크기를 보면 진짜 실사 자료인지 티저인지 갈린다.</li>
+        </ul>
+
+        <h3>중복 제거는 두 번 <span class="ts">12:50</span></h3>
+        <ol class="plain">
+          <li><strong>완전히 같은 파일</strong>: Python 내장 모듈 hashlib로 파일마다 SHA-256 지문을 만든다. 바이트가 같으면 지문도 같다.</li>
+          <li><strong>거의 같은 파일</strong>: datasketch 라이브러리를 쓴다. MinHash가 문서를 다섯 단어씩 겹치는 조각으로 나눠 짧은 서명으로 압축한다. LSH<span class="en">locality sensitive hashing</span>가 비슷한 서명을 같은 버킷에 넣는다. 그래서 같을 가능성이 있는 쌍만 비교한다.</li>
+          <li><strong>버전 줄 세우기</strong>: 비슷한 파일 묶음을 타임스탬프와 파일 이름으로 정렬해 버전 체인을 만든다.</li>
+        </ol>
+
+        <figure class="chart" aria-label="전체 파일 중 중복으로 걸러지는 비율: 완전히 같은 파일 25~35%, 거의 같은 파일과 옛 버전 추가 25~40%">
+          <span class="chart-title">중복 제거가 걸러내는 파일 비율 (전체 파일 대비 %)</span>
+          <div class="rows">
+            <div class="row">
+              <div class="row-head"><span>1차 · 완전히 같은 파일 (SHA-256)</span><span class="val">25~35</span></div>
+              <div class="track"><div class="fill" style="width:35%" title="완전히 같은 파일: 최대 35%"></div><div class="fill key" style="width:25%" title="완전히 같은 파일: 최소 25%"></div></div>
+            </div>
+            <div class="row">
+              <div class="row-head"><span>2차 · 거의 같은 파일과 옛 버전 (MinHash + LSH)</span><span class="val">추가 25~40</span></div>
+              <div class="track"><div class="fill" style="width:40%" title="거의 같은 파일과 옛 버전: 최대 40%"></div><div class="fill key" style="width:25%" title="거의 같은 파일과 옛 버전: 최소 25%"></div></div>
+            </div>
+          </div>
+          <div class="axis"><span>0</span><span>50</span><span>100</span></div>
+          <span class="caption">진한 막대는 범위의 아래 끝, 옅은 막대는 위 끝이다. 두 비율이 모두 전체 파일 기준이라면 두 단계를 합쳐 파일의 절반에서 4분의 3이 걸러진다. 이 합계는 발표자가 직접 말한 것이 아니다.</span>
+        </figure>
+        <p>옛 버전이라고 바로 버리지 않는다. <strong>최신본에서 빠진 내용이 있는 옛 버전은 검토로 보낸다.</strong></p>
+      </section>
+
+      <!-- 7 -->
+      <section id="classify">
+        <header><span class="num">07</span><h2>분류 <span class="ts">13:40</span></h2></header>
+        <p>분류하는 이유는 셋이다.</p>
+        <div class="pair">
+          <div class="card">
+            <span class="tag">제외한다</span>
+            <p>코드, 바이너리, 로그 파일, 로고, 빈 템플릿, 대용량 VDR 덤프는 모델에 절대 보내지 않는다.</p>
+          </div>
+          <div class="card">
+            <span class="tag">덜 추출한다</span>
+            <p>티저는 가볍게 한 번만 본다. CIM과 IC 덱만 깊게 추출한다.</p>
+          </div>
+          <div class="card">
+            <span class="tag">다르게 추출한다</span>
+            <p>분류와 출처가 스키마를 고른다. 내부 IC 메모에서는 판단을 뽑는다. 받은 CIM에서는 재무 수치를 뽑는다.</p>
+          </div>
+        </div>
+        <div class="callout">
+          <span class="title">같은 섹터의 문서라도 뜻이 다르다</span>
+          <span>받은 CIM 천 개는 딜 흐름<span class="en">deal flow</span>이다. 내부 IC 덱 10개는 전문성이다.</span>
+        </div>
+
+        <h3>규칙이 먼저, 모델은 나머지만 <span class="ts">14:20</span></h3>
+        <ul class="plain">
+          <li>규칙이 대부분을 처리한다: 확장자, 폴더 경로, 파일 이름, 시트 이름.</li>
+          <li>남은 것만 싼 모델(예: Haiku 5.5)에 보낸다. 그것도 한 페이지만 읽힌다.</li>
+          <li>클래스 목록은 펀드 팀과 함께 정한다. 펀드마다 다르고 사람의 판단이 필요하다.</li>
+          <li>서로 겹치지 않는 클래스 10개가 50~100개보다 대개 낫다.</li>
+        </ul>
+      </section>
+
+      <!-- 8 -->
+      <section id="parse">
+        <header><span class="num">08</span><h2>파싱: 읽기 전에 먼저 본다 <span class="ts">14:50</span></h2></header>
+        <p>페이지마다 싼 분류를 먼저 한다. PyMuPDF(빠른 PDF 라이브러리)가 진짜 텍스트 층이 있는지, 이미지가 박혀 있는지 확인한다. 그 결과에 따라 처리가 갈린다.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>페이지 상태</th><th>처리</th><th>도구</th></tr></thead>
+            <tbody>
+              <tr><td>텍스트 있음, 이미지 없음</td><td>텍스트를 바로 읽는다. 모델이 필요 없다</td><td>PyMuPDF. 레이아웃이 중요하면 글자마다 위치를 보존하는 pdfplumber</td></tr>
+              <tr><td>그 밖</td><td>작은 VLM이 썸네일을 보고 스캔, 표, 차트, 보일러플레이트 중 하나로 라벨을 붙인다</td><td>Hugging Face의 SmolVLM 계열</td></tr>
+              <tr><td>스캔</td><td>OCR로 글자를 읽는다</td><td>Tesseract. 레이아웃이 지저분하면 Baidu의 PaddleOCR</td></tr>
+              <tr><td>표, 차트</td><td>더 강한 VLM이 마크다운으로 옮긴다. 재무 수치가 살아남는다</td><td>Claude, Alibaba의 Qwen</td></tr>
+              <tr><td>보일러플레이트</td><td>건너뛴다</td><td>—</td></tr>
+              <tr><td>엑셀</td><td>이 단계를 통째로 건너뛴다. 셀 단위로 읽고 시트 이름과 수식도 담는다</td><td>openpyxl</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 9 -->
+      <section id="extract">
+        <header><span class="num">09</span><h2>추출: 필드마다 가장 싼 방법 <span class="ts">16:00</span></h2></header>
+        <p>추출은 계단식<span class="en">cascade</span>이다. 필드마다 그 필드를 채울 수 있는 가장 싼 방법으로 보낸다. 채우지 못한 것만 다음 단계로 올라간다.</p>
+        <ol class="plain">
+          <li><strong>이미 구조화된 값</strong>: CRM, iLevel, DealCloud에 있는 값은 API로 매핑한다. 이미 시스템 오브 레코드에 있으니 추출할 것이 없다.</li>
+          <li><strong>긴 문서 자르기</strong>: LangChain의 재귀 분할기로 약 4,000자(약 1,000토큰) 조각을 만든다. 문단, 줄, 단어 순으로 끊는다. 조각끼리 10% 겹쳐서 문장이 반으로 잘리지 않게 한다.</li>
+          <li><strong>spaCy</strong>: 오래된 오픈소스 언어 처리 라이브러리다. 사람, 조직, 장소, 날짜, 금액 같은 표준 개체를 표시한다. CPU에서 빠르고 매번 같은 답을 낸다.</li>
+          <li><strong>GLiNER</strong>: 제로샷 개체명 인식용 작은 모델이다. 딜처럼 사용자가 정의한 개체에 쓴다. 실행할 때 라벨 이름(스폰서, 대주, 코버넌트)만 주면 학습 없이 찾는다.</li>
+          <li><strong>LLM</strong> <span class="ts">17:10</span>: 그래도 빈 필드만 간다. 목표를 Pydantic 스키마로 정의해 JSON 스키마로 바꾸고, Claude에 도구로 넘긴다. 도구 호출을 강제하면 답이 스키마에 맞는 JSON으로 돌아온다.</li>
+        </ol>
+        <p>모든 필드는 <strong>출처 페이지, 신뢰도 점수, 그 값을 만든 실행(run)</strong>을 함께 기록한다.</p>
+
+        <h3>지식 그래프와 갈라지는 지점 <span class="ts">17:30</span></h3>
+        <div class="shift" aria-label="관계를 담는 방식의 차이">
+          <div><span class="tag">지식 그래프</span><b>관계 = 트리플</b><span class="muted">주어, 관계, 목적어. 두 노드 사이의 라벨</span></div>
+          <span class="arrow" aria-hidden="true">→</span>
+          <div class="to"><span class="tag">이 파이프라인</span><b>관계 = 테이블의 행</b><span class="muted">추출 스키마가 테이블 모양을 그대로 닮는다</span></div>
+        </div>
+        <p>모델은 역할 하나를 채운다. 사람, 회사, 역할, 시작일, 출처 페이지, 신뢰도다. 이 값은 조인 테이블<span class="en">join table</span>에 행 하나로 들어간다. 조인 테이블은 다른 테이블을 잇는 것만이 목적인 테이블이다. 여기서는 사람과 회사를 잇는다.</p>
+        <p class="note">예시: 발표의 컬럼 구성을 따라 만든 행이다. 값은 설명을 위해 지어낸 것이다.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>person</th><th>company</th><th>role</th><th>start_date</th><th>source_page</th><th>confidence</th></tr></thead>
+            <tbody>
+              <tr><td>R. Patel</td><td>Acme Health</td><td>이사</td><td>2021-03</td><td>문서 4812, 7쪽</td><td>0.91</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="callout">
+          <span class="title">출처는 필수</span>
+          <span>NOT NULL 제약이 있으면 원본 문서 없이는 행을 저장할 수 없다. 외래 키<span class="en">foreign key</span>가 있으면 그 문서가 실제로 존재해야 한다.</span>
+        </div>
+        <p>열린 탐색이 필요할 때는 REBEL을 쓴다. 문장을 읽고 관계 트리플을 내놓는 모델이다. 이 후보들도 결국 타입이 정해진 테이블에 들어간다.</p>
+      </section>
+
+      <!-- 10 -->
+      <section id="resolve">
+        <header><span class="num">10</span><h2>엔티티 해소 <span class="ts">18:10</span></h2></header>
+        <p>엔티티 해소<span class="en">entity resolution</span>는 20년 치 언급을 회사, 사람, 펀드마다 레코드 하나로 합치는 일이다. 발표자는 일의 대부분이 여기 있다고 했다.</p>
+        <h3>어려운 경우들</h3>
+        <ul class="plain">
+          <li>"GS"와 "The Goldman Sachs Group"</li>
+          <li>서로 관계없는 두 회사가 모두 "Vertex"</li>
+          <li>Fund III와 그 공동투자<span class="en">co-invest</span> 비히클</li>
+          <li>인수 뒤 이름이 바뀐 회사</li>
+          <li>모회사와 자회사</li>
+        </ul>
+
+        <h3>준비 세 단계 <span class="ts">18:30</span></h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>단계</th><th>하는 일</th><th>도구</th></tr></thead>
+            <tbody>
+              <tr><td>1 상호 참조 해소</td><td>문서 안에서 "그", "그 회사"가 가리키는 이름을 찾아 잇는다</td><td>coreferee(spaCy 플러그인), 더 빠른 신경망 fastcoref</td></tr>
+              <tr><td>2 정규화</td><td>법인 접미사(Inc, LLC)를 뗀다. 사람 이름을 이름, 중간 이름, 성으로 나눈다. 주소를 표준 형식으로 바꾼다</td><td>cleanco, nameparser, libpostal(OpenStreetMap으로 학습)</td></tr>
+              <tr><td>3 블로킹 <span class="ts">19:00</span></td><td>모든 레코드를 서로 비교하면 수십억 쌍이다. 그럴듯한 쌍만 비교한다. 정확한 키부터 쓴다: 웹 도메인, CRM ID, 별칭, 20자리 LEI. 그다음 글자 조각과 의미 유사도</td><td>pg_trgm(세 글자 조각이 겹치는 문자열), pgvector(의미 유사도 검색)</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>그다음 점수를 매기고, 묶고, 애매한 것은 사람에게 보낸다.</p>
+
+        <h3>공동 출현 그래프 <span class="ts">19:40</span></h3>
+        <p>그래프가 제 몫을 하는 곳이다. 이름만으로는 두 레코드가 같은 사람인지 알 수 없을 때가 있다. 그때 주변에 누가 함께 나오는지가 단서가 된다.</p>
+        <ol class="plain">
+          <li>언급 테이블에서 곧바로 간선을 만든다. 언급<span class="en">mention</span>은 한 엔티티가 한 문서에 한 번 나온 것이다.</li>
+          <li>같은 문서에 함께 나온 두 엔티티를 간선으로 잇는다. 함께 나온 문서 수가 가중치다.</li>
+          <li>간선을 NetworkX(표준 Python 그래프 라이브러리)에 올린다.</li>
+          <li>두 레코드의 이웃이 얼마나 겹치는지로 점수를 매긴다. <span class="ts">20:10</span></li>
+        </ol>
+        <div class="callout">
+          <span class="title">발표의 예: Jaccard 계수</span>
+          <span>두 레코드가 Acme Health, Project Falcon, R. Patel을 함께 이웃으로 둔다. 둘의 서로 다른 이웃은 모두 5개다. Jaccard 계수 = 공유 이웃 3 ÷ 전체 이웃 5 = 0.6.</span>
+        </div>
+        <p>Adamic–Adar 지수도 좋은 대안이다. 드문 이웃을 공유할수록 점수를 더 준다. 무명 포트폴리오 회사를 함께 아는 것이 Goldman Sachs를 함께 아는 것보다 의미가 크다. 이 점수는 매처의 입력 하나가 되고, 결과는 Postgres에 행으로 돌아간다.</p>
+
+        <h3>Splink로 매칭 확률 매기기 <span class="ts">20:40</span></h3>
+        <p>Splink는 영국 법무부가 만든 오픈소스 레코드 연결 라이브러리다. 1969년에 나온 레코드 매칭 통계 모델을 구현한다.</p>
+        <ul class="plain">
+          <li>필드마다(이름, 도메인, 공동 출현 점수) 두 숫자를 배운다. 진짜 같은 레코드일 때 그 필드가 일치하는 빈도, 그리고 우연히 일치하는 빈도다.</li>
+          <li>둘을 합치면 매칭 확률이 나온다.</li>
+          <li>이 숫자를 EM(기댓값 최대화) 알고리즘으로 회사 데이터에서 직접 배운다. 사람이 라벨을 붙인 학습 데이터가 필요 없다.</li>
+          <li>노트북에서는 DuckDB로, 큰 규모에서는 Spark로 돌린다.</li>
+          <li>이름은 Jaro-Winkler로 비교한다. 앞부분이 같을수록 점수를 더 준다. 대량 문자열 비교에는 RapidFuzz를 쓴다.</li>
+        </ul>
+
+        <figure class="chart" aria-label="매칭 확률 구간별 처리: 0.95 이상은 자동 병합, 0.5에서 0.95 사이는 사람이 판단, 0.5 미만은 합치지 않는다">
+          <span class="chart-title">매칭 확률 구간과 처리 방법 (0~1)</span>
+          <div class="rows">
+            <div class="row">
+              <div class="row-head"><span>0.95 이상 · 자동 병합, 표본 검사</span><span class="val">0.95–1</span></div>
+              <div class="track"><div class="fill key" style="left:95%;width:5%" title="자동 병합: 0.95 이상"></div></div>
+            </div>
+            <div class="row">
+              <div class="row-head"><span>0.5~0.95 · 사람이 판단</span><span class="val">0.5–0.95</span></div>
+              <div class="track"><div class="fill" style="left:50%;width:45%" title="사람 검토: 0.5~0.95"></div></div>
+            </div>
+            <div class="row">
+              <div class="row-head"><span>0.5 미만 · 합치지 않는다</span><span class="val">0–0.5</span></div>
+              <div class="track"><div class="fill" style="width:50%" title="분리: 0.5 미만"></div></div>
+            </div>
+          </div>
+          <div class="axis"><span>0</span><span>0.5</span><span>1</span></div>
+          <span class="caption">막대는 각 구간이 0~1 점수 범위에서 차지하는 자리다. 자동 병합 구간은 범위의 5%뿐이다. <span class="ts">21:30</span></span>
+        </figure>
+
+        <h3>묶기와 골든 레코드 <span class="ts">21:40</span></h3>
+        <ol class="plain">
+          <li><strong>연결 요소</strong><span class="en">connected components</span>: 매칭 사슬로 이어진 레코드는 모두 한 엔티티가 된다.</li>
+          <li><strong>Leiden으로 쪼개기</strong>: 약한 연결 하나가 무관한 레코드를 줄줄이 엮을 수 있다. 너무 큰 묶음은 촘촘한 무리를 찾는 Leiden 알고리즘으로 나눈다.</li>
+          <li><strong>서바이버십</strong><span class="en">survivorship</span>: 값이 충돌하면 무엇을 남길지 정해 골든 레코드를 만든다. CRM이 내부 문서를 이기고, 내부 문서가 받은 CIM을 이긴다. 같은 순위면 최신 값이 이긴다.</li>
+        </ol>
+        <div class="callout">
+          <span class="title">되돌릴 수 있게</span>
+          <span>모든 병합은 기록되고 되돌릴 수 있다.</span>
+        </div>
+      </section>
+
+      <!-- 11 -->
+      <section id="graph">
+        <header><span class="num">11</span><h2>그래프냐 테이블이냐 <span class="ts">22:10</span></h2></header>
+        <p>가장 자주 받는 질문이다. 발표자의 답은 "둘 다 쓰지만 맡는 일이 다르다"다.</p>
+        <div class="pair">
+          <div class="card">
+            <span class="tag">Postgres · 기록이 사는 곳</span>
+            <ul>
+              <li>쓰기를 받는다</li>
+              <li>트랜잭션이 있다. 업데이트가 전부 반영되거나 전혀 반영되지 않는다</li>
+              <li>행 수준 보안이 있다. 같은 테이블에서 딜 팀과 IR 팀이 서로 다른 행을 본다</li>
+              <li>dbt, 데이터 웨어하우스, BI 도구 옆에 바로 놓인다</li>
+              <li>모델은 그래프 쿼리 언어 Cypher보다 SQL을 훨씬 잘 쓴다</li>
+            </ul>
+            <p class="verdict"><b>역할</b>: 정본 기록</p>
+          </div>
+          <div class="card">
+            <span class="tag">그래프 · 계산 단계</span>
+            <ul>
+              <li>알고리즘이 그래프를 필요로 할 때만 쓴다. 예: 공동 출현 점수, Leiden</li>
+              <li>테이블에서 그래프를 뽑아 NetworkX나 igraph(C 기반이라 더 빠름)에 올린다</li>
+              <li>알고리즘을 돌리고 결과를 행으로 되돌려 쓴다</li>
+            </ul>
+            <p class="verdict"><b>역할</b>: 잠깐 쓰는 계산 도구</p>
+          </div>
+        </div>
+        <p>"이 회사에서 두 단계 안에 우리가 아는 사람은?" 같은 탐색은 재귀 CTE로 된다. 테이블을 자기 자신과 한 단계씩 조인하며 관계를 따라가는 쿼리다.</p>
+        <div class="callout">
+          <span class="title">그래프 DB를 따로 두지 않는 이유</span>
+          <span>그래프 DB는 동기화해야 할 두 번째 시스템 오브 레코드가 된다. 그것도 이미 답할 수 있는 질문을 위해서다. 발표자는 더 느리고 토큰도 더 든다고 본다.</span>
+        </div>
+      </section>
+
+      <!-- 12 -->
+      <section id="serve">
+        <header><span class="num">12</span><h2>에이전트에게 내주기 <span class="ts">23:20</span></h2></header>
+        <p>MCP 서버 하나를 만들까, 하네스를 통째로 만들까. 발표자의 답은 "정확히는 둘 다 아니다"다.</p>
+        <ul class="plain">
+          <li><strong>에이전트 루프는 빌려 쓴다.</strong> Claude, Claude Code, 또는 MCP 서버와 대화할 수 있는 아무 앱이면 된다.</li>
+          <li><strong>도메인별 MCP 서버 몇 개만 만든다.</strong> 공식 MCP Python SDK로 딜, 사람, 포트폴리오, 문서 서버를 만든다.</li>
+          <li><strong>서버는 권한 경계를 따라 나눈다.</strong> 서버마다 도구 목록이 작아진다. IR 팀과 딜 팀이 서로 다른 것을 본다.</li>
+          <li><strong>그 위에 얇고 범위가 좁은 스킬을 얹는다.</strong> 딜 스크리닝, IC 준비, LP 업데이트, 코버넌트 감시처럼 일 하나에 스킬 하나다.</li>
+          <li>에이전트는 호출된 자리에서 맥락을 얻는다. 예: 지금 보고 있는 딜.</li>
+          <li><strong>읽기는 시스템 오브 레코드로 바로 간다. 쓰기는 제안이 되어 검토 화면에 올라간다.</strong> 사람이 확정해야 들어간다.</li>
+        </ul>
+        <blockquote>스킬과 서버는 일부러 얇게 만든다. 진짜 자산은 시스템 오브 레코드다.<cite>발표자의 말을 옮김</cite></blockquote>
+
+        <h3>도구 하나 = SQL 쿼리 하나 <span class="ts">24:30</span></h3>
+        <p>도구마다 타입이 정해진 함수 서명 뒤에 SQL 쿼리 하나가 있다. "이 회사에서 우리가 아는 사람은?"이라는 질문은 회사 ID와 두 단계 제한을 받는 함수가 된다. 예시로 쓰면 <code>who_do_we_know(company_id, max_hops=2)</code> 같은 모양이다.</p>
+        <div class="shift" aria-label="에이전트가 받는 결과의 변화">
+          <div><span class="tag">검색 방식</span><b>회의록 여러 쪽</b><span class="muted">모델이 매번 읽고 해석한다</span></div>
+          <span class="arrow" aria-hidden="true">→</span>
+          <div class="to"><span class="tag">쿼리 방식</span><b>행 몇 개</b><span class="muted">타입이 정해진 쿼리가 돌려준다</span></div>
+        </div>
+        <ul class="plain">
+          <li>같은 쿼리이니 매번 같은 답이 나온다.</li>
+          <li>결과가 작아서 컨텍스트 창을 채우지 않는다.</li>
+          <li>행마다 그 값을 확인한 사람까지 추적된다.</li>
+          <li>새 용도가 생겨도 같은 도구를 다시 쓴다. 다시 인덱싱할 것이 없다.</li>
+        </ul>
+        <p>결과물은 한 가지가 아니다. 경고, 할 일, 선례 링크, 질문, 초안이 될 수 있다. 무엇이든 근거가 된 레코드를 인용한다. <span class="ts">25:00</span></p>
+      </section>
+
+      <!-- 13 -->
+      <section id="current">
+        <header><span class="num">13</span><h2>최신 상태 유지와 결론 <span class="ts">25:10</span></h2></header>
+        <p>백필은 시스템을 시작시킬 뿐이다. 시스템 그 자체는 아니다. 데이터를 최신으로 지키는 입력은 넷이다.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>입력</th><th>내용</th></tr></thead>
+            <tbody>
+              <tr><td>과거 백필</td><td>지금까지 본 파이프라인으로 전체 아카이브를 한 번 처리한다</td></tr>
+              <tr><td>야간 배치</td><td>새 파일을 모델 제공사의 배치 API로 처리한다. 몇 시간 늦는 대신 비용이 최대 절반이다</td></tr>
+              <tr><td>입력 화면</td><td>CIM이 처음 들어올 때 바로 구조를 잡는다</td></tr>
+              <tr><td>하네스의 쓰기</td><td>학습한 것과 수정 사항. 기억을 최신으로 유지하는 것은 하네스의 몫이다</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>신뢰도 라우터 <span class="ts">25:50</span></h3>
+        <p>모든 입력은 신뢰도 라우터를 거친다.</p>
+        <ul class="plain">
+          <li><strong>높음</strong>: 자동으로 받아들이고 표본을 뽑아 검사한다.</li>
+          <li><strong>중간</strong>: 사람에게 보낸다.</li>
+          <li><strong>낮음</strong>: 다시 추출한다.</li>
+        </ul>
+        <blockquote>70%만 맞는 도구는 사용률이 0%다. 그래서 검토는 제품의 일부다.<cite>발표자의 말을 옮김</cite></blockquote>
+
+        <h3>결론 <span class="ts">26:00</span></h3>
+        <p>시간이 지나면 일의 무게가 옮겨 간다. 문서에서 뽑아내는 일이 줄고, 처음부터 구조를 갖춰 받는 일이 는다.</p>
+        <p>모델은 모두에게 똑같이 좋아진다. 컨텍스트는 나에게만 좋아진다. 모든 것이 범용품이 되는 시대에 펀드가 남과 다를 수 있는 근거는 그동안 검토해 온 딜의 기록이다.</p>
+      </section>
+
+      <!-- 14 -->
+      <section id="recap">
+        <header><span class="num">14</span><h2>핵심 정리</h2></header>
+        <ol class="plain">
+          <li>하네스, 모델, 도구, 스킬은 모두가 빌려 쓴다. 경쟁자가 빌릴 수 없는 것은 회사의 기록뿐이다.</li>
+          <li>RAG는 중복 많은 파일에서 흔들리고, MCP 직접 연결은 비어 있는 시스템 앞에서 막힌다.</li>
+          <li>결정 흔적은 앞으로만 쌓이고, 세컨드 브레인은 한 사람용이다. 지금 방향은 <strong>산업별 하네스 + 시스템 오브 레코드</strong>다.</li>
+          <li>컨텍스트는 세 층이다: 원자료 증거 → 사실과 관계 → 판단. 모든 층은 원본 문서까지 추적된다.</li>
+          <li>판단을 뽑을 때 가장 덜 쓰이는 신호는 <strong>회사가 거절한 딜의 기록</strong>이다.</li>
+          <li>파이프라인은 <strong>가장 싼 방법부터</strong> 쓰고, 단계마다 사람 검토 화면을 둔다. 앞 두 단계는 모델 호출이 0번이다.</li>
+          <li>중복 제거만으로 파일이 크게 준다. 완전 중복 25~35%, 거의 같은 파일 추가 25~40%(발표자 인용).</li>
+          <li>추출 결과는 트리플이 아니라 <strong>테이블 행</strong>이다. 출처 없는 행은 저장되지 않는다.</li>
+          <li>엔티티 해소는 정규화 → 블로킹 → 공동 출현 점수 → Splink 확률 → 클러스터링 → 골든 레코드 순이다. 0.95 이상만 자동 병합한다.</li>
+          <li>기록은 Postgres, 그래프는 계산용이다. 에이전트 도구는 SQL 쿼리 하나이고, <strong>70%만 맞는 도구는 아무도 안 쓴다.</strong></li>
+        </ol>
+      </section>
+
+      <!-- 15 -->
+      <section id="quiz">
+        <header><span class="num">15</span><h2>점검 퀴즈</h2><p class="muted">답을 먼저 떠올린 뒤 눌러서 확인한다.</p></header>
+        <div class="quiz">
+          <details><summary><span class="qn">Q1</span><span>발표자가 컨텍스트를 유일한 경쟁력으로 보는 이유는?</span></summary><div class="answer">하네스, 모델, 도구, 스킬은 모두 빌려 쓰고, 좋아져도 모두에게 똑같이 좋아진다. 고객 집중도 일화처럼 모델은 회사 데이터 없이도 숙련자의 추론을 따라 한다. 경쟁자가 빌릴 수 없는 것은 회사의 기록, 관계, 과거 결정뿐이다.</div></details>
+          <details><summary><span class="qn">Q2</span><span>RAG가 사모펀드의 파일 더미에서 막힌 이유 두 가지는?</span></summary><div class="answer">중복이 많아 유사도 검색 결과가 들쭉날쭉하다. 그리고 검색만 하는 방식이라 천 개 파일의 숫자를 더하지 못하고, 같은 질문에도 날마다 다른 조각을 가져온다.</div></details>
+          <details><summary><span class="qn">Q3</span><span>MCP로 CRM 등에 바로 연결하는 방식의 문제는?</span></summary><div class="answer">사모 시장의 시스템 자체가 쪼개지고 비어 있다. 모델이 실행 중에 머릿속으로 조인하다 뻔한 관계를 놓치고, 느리고, 토큰을 많이 쓴다.</div></details>
+          <details><summary><span class="qn">Q4</span><span>컨텍스트의 세 층과 그 사이의 규칙은?</span></summary><div class="answer">원자료 증거 → 시스템 오브 레코드(사실과 관계) → 파생 지식(판단, 절차, 선호). 위층은 아래층으로 만들고, 모든 층은 원본 문서까지 거슬러 올라갈 수 있어야 한다.</div></details>
+          <details><summary><span class="qn">Q5</span><span>발표자가 "가장 덜 쓰이는 신호"라고 부른 것은 어디에 있나?</span></summary><div class="answer">과거 이메일과 스크리닝 노트. 회사가 무엇을 거절했는지가 담겨 있다.</div></details>
+          <details><summary><span class="qn">Q6</span><span>중복 제거를 두 번 하는 방법과, 옛 버전을 다루는 원칙은?</span></summary><div class="answer">SHA-256 해시로 완전히 같은 파일을, MinHash와 LSH로 거의 같은 파일을 찾는다. 비슷한 파일은 버전 체인으로 줄 세운다. 최신본에서 빠진 내용이 있는 옛 버전은 버리지 않고 검토로 보낸다.</div></details>
+          <details><summary><span class="qn">Q7</span><span>분류를 하는 세 가지 이유는?</span></summary><div class="answer">제외(쓸모없는 파일을 모델에 안 보낸다), 덜 추출(티저는 가볍게), 다르게 추출(내부 IC 메모는 판단, 받은 CIM은 재무 수치).</div></details>
+          <details><summary><span class="qn">Q8</span><span>추출 캐스케이드의 순서는?</span></summary><div class="answer">기존 시스템 값을 API로 매핑 → 긴 문서 자르기 → spaCy로 표준 개체 → GLiNER로 사용자 정의 개체 → 그래도 빈 필드만 LLM. LLM에는 Pydantic 스키마를 도구로 넘겨 호출을 강제한다.</div></details>
+          <details><summary><span class="qn">Q9</span><span>이 파이프라인이 지식 그래프 방식과 갈라지는 지점은?</span></summary><div class="answer">관계를 트리플로 두지 않고 테이블 행으로 둔다. 추출 스키마가 테이블 모양을 닮고, 결과는 조인 테이블에 들어간다. NOT NULL과 외래 키로 출처 없는 행은 저장할 수 없게 한다.</div></details>
+          <details><summary><span class="qn">Q10</span><span>Jaccard 계수 0.6은 어떻게 나왔나?</span></summary><div class="answer">두 레코드가 공유한 이웃 3개(Acme Health, Project Falcon, R. Patel)를 서로 다른 이웃 전체 5개로 나눴다. 3 ÷ 5 = 0.6.</div></details>
+          <details><summary><span class="qn">Q11</span><span>Splink 매칭 확률은 구간별로 어떻게 처리하나?</span></summary><div class="answer">0.95 이상은 자동 병합하고 표본 검사를 한다. 0.5~0.95는 사람이 판단한다. 0.5 미만은 합치지 않는다.</div></details>
+          <details><summary><span class="qn">Q12</span><span>그래프 DB를 따로 두지 않는 이유는?</span></summary><div class="answer">동기화해야 할 두 번째 시스템 오브 레코드가 생긴다. 모델은 Cypher보다 SQL을 잘 쓰고, "두 단계 안에 아는 사람" 같은 탐색은 재귀 CTE로 충분하다. 그래프는 계산할 때만 잠깐 만들고 결과를 행으로 되돌린다.</div></details>
+          <details><summary><span class="qn">Q13</span><span>"70%만 맞는 도구는 사용률 0%"가 설계에 주는 결론은?</span></summary><div class="answer">검토가 제품의 일부여야 한다. 그래서 모든 입력이 신뢰도 라우터를 거치고, 중간 구간은 사람이 확인하고, 낮은 구간은 다시 추출한다.</div></details>
+        </div>
+      </section>
+
+      <!-- 16 -->
+      <section id="apply">
+        <header><span class="num">16</span><h2>내 팀에 적용하기</h2><p class="muted">발표 내용을 실행 항목으로 바꾼 것이다. 체크 표시는 이 브라우저에만 저장된다.</p></header>
+        <ul class="checklist">
+          <li><label><input type="checkbox" id="c1"><span>우리 팀만 가진 기록을 목록으로 적는다<span class="how">과거 결정과 이유, 거절한 건, 관계. 모델, 도구, 스킬은 "빌려 쓰는 것" 쪽에 둔다</span></span></label></li>
+          <li><label><input type="checkbox" id="c2"><span>핵심 엔티티를 5개 안팎으로 정하고 각각 지금 어디에 있는지 적는다<span class="how">사람, 조직, 딜, 산업, 지표처럼. 정본 시스템이 없는 엔티티를 표시한다</span></span></label></li>
+          <li><label><input type="checkbox" id="c3"><span>모델 없이 파일 저장소를 한 번 훑어 완전 중복부터 센다<span class="how">확인: SHA-256이 같은 파일이 전체의 몇 %인가</span></span></label></li>
+          <li><label><input type="checkbox" id="c4"><span>서로 겹치지 않는 문서 클래스를 10개 안팎으로 정한다<span class="how">확장자, 경로, 파일 이름 규칙으로 먼저 나누고 남는 것만 모델에 보낸다</span></span></label></li>
+          <li><label><input type="checkbox" id="c5"><span>추출한 모든 행에 출처 문서, 페이지, 신뢰도를 필수로 단다<span class="how">NOT NULL과 외래 키로 데이터베이스가 강제하게 한다</span></span></label></li>
+          <li><label><input type="checkbox" id="c6"><span>병합 기준값을 정하고 애매한 구간은 사람이 본다<span class="how">발표 기준: 0.95 이상 자동, 0.5~0.95 사람, 0.5 미만 분리. 모든 병합은 기록하고 되돌릴 수 있게 한다</span></span></label></li>
+          <li><label><input type="checkbox" id="c7"><span>에이전트 도구를 타입이 정해진 SQL 쿼리로 만든다<span class="how">확인: 같은 질문을 두 번 했을 때 같은 답이 나오는가</span></span></label></li>
+          <li><label><input type="checkbox" id="c8"><span>에이전트의 쓰기는 제안으로만 받는다<span class="how">검토 화면에서 사람이 확정한 것만 시스템 오브 레코드에 들어간다</span></span></label></li>
+          <li><label><input type="checkbox" id="c9"><span>새 문서가 들어오는 순간 구조를 잡는 입력 화면을 둔다<span class="how">확인: 같은 백필을 다시 돌릴 필요가 없어졌는가</span></span></label></li>
+        </ul>
+      </section>
+
+      <!-- 17 -->
+      <section id="glossary">
+        <header><span class="num">17</span><h2>용어 정리</h2></header>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>용어</th><th>뜻</th></tr></thead>
+            <tbody>
+              <tr><td>사모 시장</td><td>Private capital. 상장 시장 밖에서 운용하는 사모펀드, 사모 대출, 벤처캐피털, 부동산 투자</td></tr>
+              <tr><td>FDE</td><td>Forward deployed engineer. 고객사 안에 들어가 함께 만드는 엔지니어</td></tr>
+              <tr><td>온톨로지</td><td>Ontology. 사업에 무엇이 있고 서로 어떻게 이어지는지 정의한 형식 모델</td></tr>
+              <tr><td>하네스</td><td>모델을 감싸 채팅 창, 도구 호출, 기억, 스킬을 묶어 주는 실행 틀</td></tr>
+              <tr><td>스킬</td><td>한 가지 일을 위한 프롬프트·지침 묶음</td></tr>
+              <tr><td>RAG</td><td>Retrieval-augmented generation. 관련 문서 조각을 찾아 답변에 붙여 쓰는 방식</td></tr>
+              <tr><td>임베딩</td><td>텍스트의 의미를 숫자 목록(벡터)으로 바꾼 것</td></tr>
+              <tr><td>MCP</td><td>Model Context Protocol. 에이전트와 외부 시스템을 잇는 연결 규격</td></tr>
+              <tr><td>결정 흔적</td><td>Decision trace. 결정에 쓴 입력, 적용한 규칙, 예외를 승인한 사람의 기록</td></tr>
+              <tr><td>콜드 스타트</td><td>쌓인 기록이 없어 처음에 쓸 것이 없는 문제</td></tr>
+              <tr><td>시스템 오브 레코드</td><td>System of record. 한 영역의 정본 데이터를 담는 단일 데이터베이스</td></tr>
+              <tr><td>백필</td><td>Backfill. 과거 데이터 전체를 한 번에 처리해 채우는 것</td></tr>
+              <tr><td>LP</td><td>Limited partner. 펀드에 돈을 맡긴 출자자</td></tr>
+              <tr><td>스폰서</td><td>딜을 주도하는 사모펀드 운용사</td></tr>
+              <tr><td>CIM</td><td>Confidential information memorandum. 매각 측이 인수 후보에게 보내는 상세 투자 설명서</td></tr>
+              <tr><td>IC</td><td>Investment committee. 투자 여부를 정하는 투자위원회. IC 메모와 IC 덱은 그 회의 자료</td></tr>
+              <tr><td>티저</td><td>딜을 처음 알리는 짧은 소개 자료</td></tr>
+              <tr><td>VDR</td><td>Virtual data room. 실사 자료를 모아 둔 온라인 저장소</td></tr>
+              <tr><td>보드 팩</td><td>이사회 회의 자료 묶음</td></tr>
+              <tr><td>SHA-256</td><td>파일 내용으로 만드는 고정 길이 지문. 내용이 같으면 지문도 같다</td></tr>
+              <tr><td>MinHash, LSH</td><td>문서를 짧은 서명으로 압축하고, 비슷한 서명끼리 같은 버킷에 모아 비교 횟수를 줄이는 기법</td></tr>
+              <tr><td>VLM</td><td>Vision language model. 이미지를 입력으로 받는 언어 모델</td></tr>
+              <tr><td>OCR</td><td>Optical character recognition. 이미지 속 글자를 텍스트로 바꾸는 기술</td></tr>
+              <tr><td>보일러플레이트</td><td>면책 문구처럼 문서마다 반복되는 내용 없는 부분</td></tr>
+              <tr><td>개체명 인식</td><td>NER. 텍스트에서 사람, 조직, 날짜 같은 개체를 찾아 표시하는 것</td></tr>
+              <tr><td>제로샷</td><td>따로 학습시키지 않고 라벨 이름만 주고 바로 쓰는 것</td></tr>
+              <tr><td>Pydantic</td><td>타입이 정해진 필드로 데이터 모양을 정의하는 Python 라이브러리</td></tr>
+              <tr><td>트리플</td><td>주어, 관계, 목적어 세 칸으로 관계를 나타내는 지식 그래프의 단위</td></tr>
+              <tr><td>조인 테이블</td><td>Join table. 두 테이블을 잇는 것만이 목적인 테이블</td></tr>
+              <tr><td>외래 키</td><td>Foreign key. 다른 테이블에 실제로 있는 행만 가리키도록 강제하는 제약</td></tr>
+              <tr><td>엔티티 해소</td><td>Entity resolution. 서로 다른 언급이 같은 대상인지 판단해 하나로 합치는 것</td></tr>
+              <tr><td>상호 참조 해소</td><td>Coreference resolution. "그", "그 회사"가 가리키는 대상을 찾는 것</td></tr>
+              <tr><td>블로킹</td><td>Blocking. 비교할 후보 쌍을 미리 줄이는 단계</td></tr>
+              <tr><td>LEI</td><td>Legal entity identifier. 법인마다 붙는 20자리 국제 식별 코드</td></tr>
+              <tr><td>Jaccard 계수</td><td>공유 원소 수 ÷ 서로 다른 원소 전체 수</td></tr>
+              <tr><td>Adamic–Adar 지수</td><td>드문 이웃을 공유할수록 점수를 더 주는 유사도</td></tr>
+              <tr><td>EM</td><td>Expectation maximization. 정답 라벨 없이 데이터에서 모델 값을 반복 추정하는 알고리즘</td></tr>
+              <tr><td>Jaro-Winkler</td><td>앞부분이 같을수록 점수를 더 주는 문자열 유사도</td></tr>
+              <tr><td>연결 요소</td><td>Connected components. 간선 사슬로 이어진 노드 묶음</td></tr>
+              <tr><td>Leiden</td><td>그래프에서 촘촘하게 연결된 무리를 찾는 알고리즘</td></tr>
+              <tr><td>골든 레코드</td><td>여러 출처를 합쳐 만든 대상별 최종 레코드. 어느 값을 남길지 정하는 규칙을 서바이버십이라 한다</td></tr>
+              <tr><td>트랜잭션</td><td>여러 변경을 전부 반영하거나 전혀 반영하지 않는 단위</td></tr>
+              <tr><td>행 수준 보안</td><td>Row-level security. 같은 테이블에서 사용자마다 볼 수 있는 행을 다르게 하는 기능</td></tr>
+              <tr><td>Cypher</td><td>그래프 데이터베이스용 쿼리 언어</td></tr>
+              <tr><td>재귀 CTE</td><td>테이블을 자기 자신과 반복해서 조인해 관계를 따라가는 SQL 쿼리</td></tr>
+              <tr><td>코버넌트</td><td>Covenant. 대출 계약에서 차입자가 지켜야 하는 조건</td></tr>
+              <tr><td>배치 API</td><td>요청을 모아 늦게 처리하는 대신 싸게 받는 모델 API</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 18 -->
+      <section id="timeline">
+        <header><span class="num">18</span><h2>영상 타임라인</h2></header>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>위치</th><th>내용</th></tr></thead>
+            <tbody>
+              <tr><td><span class="ts">00:00</span></td><td>발표자와 주제 소개</td></tr>
+              <tr><td><span class="ts">00:30</span></td><td>Soal Labs: 사모 시장 대상 데이터·AI 컨설팅</td></tr>
+              <tr><td><span class="ts">01:10</span></td><td>왜 테라바이트의 파일을 구조화하나</td></tr>
+              <tr><td><span class="ts">01:40</span></td><td>AI 스택 다섯 층, 빌려 쓰는 네 층</td></tr>
+              <tr><td><span class="ts">02:40</span></td><td>고객 집중도 일화: 추론은 범용품</td></tr>
+              <tr><td><span class="ts">03:50</span></td><td>2026년은 컨텍스트의 해</td></tr>
+              <tr><td><span class="ts">04:10</span></td><td>RAG의 한계</td></tr>
+              <tr><td><span class="ts">05:10</span></td><td>MCP 직접 연결의 한계</td></tr>
+              <tr><td><span class="ts">05:40</span></td><td>컨텍스트 그래프와 결정 흔적</td></tr>
+              <tr><td><span class="ts">06:20</span></td><td>세컨드 브레인</td></tr>
+              <tr><td><span class="ts">06:50</span></td><td>범용 하네스</td></tr>
+              <tr><td><span class="ts">07:20</span></td><td>산업별 하네스 + 시스템 오브 레코드</td></tr>
+              <tr><td><span class="ts">07:50</span></td><td>목표 지도</td></tr>
+              <tr><td><span class="ts">09:00</span></td><td>다섯 엔티티와 각자의 자리</td></tr>
+              <tr><td><span class="ts">09:50</span></td><td>컨텍스트의 세 층</td></tr>
+              <tr><td><span class="ts">10:40</span></td><td>암묵지의 출처</td></tr>
+              <tr><td><span class="ts">11:30</span></td><td>8단계 파이프라인</td></tr>
+              <tr><td><span class="ts">12:30</span></td><td>목록 만들기: 메타데이터와 libmagic</td></tr>
+              <tr><td><span class="ts">12:50</span></td><td>중복 제거: SHA-256, MinHash, LSH</td></tr>
+              <tr><td><span class="ts">13:40</span></td><td>분류의 세 가지 이유</td></tr>
+              <tr><td><span class="ts">14:20</span></td><td>규칙 먼저, 남은 것만 작은 모델</td></tr>
+              <tr><td><span class="ts">14:50</span></td><td>파싱: 페이지 분류, OCR, VLM</td></tr>
+              <tr><td><span class="ts">16:00</span></td><td>추출 캐스케이드</td></tr>
+              <tr><td><span class="ts">17:10</span></td><td>Pydantic 스키마와 도구 호출 강제</td></tr>
+              <tr><td><span class="ts">17:30</span></td><td>트리플 대신 테이블 행, 출처 필수</td></tr>
+              <tr><td><span class="ts">18:10</span></td><td>엔티티 해소의 어려운 경우</td></tr>
+              <tr><td><span class="ts">18:30</span></td><td>상호 참조, 정규화, 블로킹</td></tr>
+              <tr><td><span class="ts">19:40</span></td><td>공동 출현 그래프와 Jaccard</td></tr>
+              <tr><td><span class="ts">20:40</span></td><td>Splink 확률 매칭</td></tr>
+              <tr><td><span class="ts">21:30</span></td><td>병합 기준값 0.95와 0.5</td></tr>
+              <tr><td><span class="ts">21:40</span></td><td>연결 요소, Leiden, 골든 레코드</td></tr>
+              <tr><td><span class="ts">22:10</span></td><td>그래프냐 관계형이냐</td></tr>
+              <tr><td><span class="ts">23:20</span></td><td>도메인 MCP 서버와 얇은 스킬</td></tr>
+              <tr><td><span class="ts">24:30</span></td><td>도구 하나 = SQL 쿼리 하나</td></tr>
+              <tr><td><span class="ts">25:10</span></td><td>최신 상태를 지키는 네 가지 입력</td></tr>
+              <tr><td><span class="ts">25:50</span></td><td>신뢰도 라우터, 70%와 0%</td></tr>
+              <tr><td><span class="ts">26:00</span></td><td>결론: 컨텍스트는 나에게만 좋아진다</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+    </div>
+
+    <footer class="end">
+      <span>같은 폴더의 다른 노트는 ai-engineer-digest/notes 에 있다</span>
+    </footer>
+  </main>
+</div>
+
+<script>
+// Remember checklist state per viewer; page works without storage.
+document.querySelectorAll('.checklist input[type="checkbox"]').forEach(box => {
+  const key = 'EQHbmhPT4oY:' + box.id;
+  try { box.checked = localStorage.getItem(key) === '1'; } catch (e) {}
+  box.addEventListener('change', () => {
+    try { localStorage.setItem(key, box.checked ? '1' : '0'); } catch (e) {}
+  });
+});
+</script>
+</body>
+</html>
