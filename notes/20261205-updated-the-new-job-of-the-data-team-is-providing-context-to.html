@@ -1,0 +1,775 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>데이터팀과 AI 맥락 노트</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: one reading column (~68ch); on wide screens a sticky contents rail sits to its left */
+:root {
+  --bg: #F4F6F7;
+  --surface: #FFFFFF;
+  --ink: #17212B;
+  --muted: #586571;
+  --line: #D9E0E4;
+  --accent: #0B6B76;
+  --accent-soft: #DFEFF0;
+  --code-bg: #ECF0F2;
+  --bar-context: #A9B5BD;
+  --crit: #AF241C; --crit-bg: #FADFDC;
+  --font-display: "Gowun Batang", "AppleMyungjo", "Nanum Myeongjo", serif;
+  --font-body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --step--1: 0.875rem;
+  --step-0: 1rem;
+  --step-1: 1.2rem;
+  --step-2: 1.5rem;
+  --step-3: 2.1rem;
+  --radius: 8px;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0F151A; --surface: #161F26; --ink: #E3E9ED; --muted: #98A6B0; --line: #2A3640;
+    --accent: #5CC2CC; --accent-soft: #143238; --code-bg: #1B262E;
+    --bar-context: #4E5D68;
+    --crit: #FF8B82; --crit-bg: #3F1F1D;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0F151A; --surface: #161F26; --ink: #E3E9ED; --muted: #98A6B0; --line: #2A3640;
+  --accent: #5CC2CC; --accent-soft: #143238; --code-bg: #1B262E;
+  --bar-context: #4E5D68;
+  --crit: #FF8B82; --crit-bg: #3F1F1D;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: var(--step-0);
+  line-height: 1.75;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+.page {
+  max-width: 72rem;
+  margin: 0 auto;
+  padding-inline: 16px;
+  padding-block: 40px 80px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 40px;
+}
+@media (min-width: 1080px) {
+  .page { grid-template-columns: 220px minmax(0, 46rem); justify-content: center; gap: 56px; }
+}
+
+/* ---------- contents rail ---------- */
+.toc { font-size: var(--step--1); }
+.toc h2 {
+  font-family: var(--font-body); font-size: 0.75rem; font-weight: 600;
+  letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin: 0 0 8px;
+}
+.toc ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; counter-reset: toc; }
+.toc li { counter-increment: toc; }
+.toc a {
+  display: grid; grid-template-columns: 2ch 1fr; gap: 8px;
+  padding: 4px 8px; border-radius: 6px; color: var(--ink); text-decoration: none;
+}
+.toc a::before { content: counter(toc); color: var(--muted); font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.toc a:hover { background: var(--accent-soft); }
+.toc a:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+@media (min-width: 1080px) {
+  .toc { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 24px); align-self: start; max-height: calc(100vh - 48px); overflow-y: auto; }
+}
+@media (max-width: 1079px) {
+  .toc { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); padding: 16px; }
+  .toc ol { grid-template-columns: repeat(auto-fill, minmax(min(12rem, 100%), 1fr)); }
+}
+
+/* ---------- type ---------- */
+main { min-width: 0; }
+h1, h2, h3 { font-family: var(--font-display); font-weight: 700; line-height: 1.35; text-wrap: balance; margin: 0; }
+h1 { font-size: var(--step-3); letter-spacing: -0.01em; }
+h2 { font-size: var(--step-2); }
+h3 { font-size: var(--step-1); }
+p { margin: 0; max-width: 68ch; }
+a { color: var(--accent); text-underline-offset: 3px; }
+a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 2px; }
+strong { font-weight: 600; }
+code {
+  font-family: var(--font-mono); font-size: 0.9em;
+  background: var(--code-bg); padding: 1px 5px; border-radius: 4px;
+}
+.eyebrow { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.ts {
+  font-family: var(--font-mono); font-size: 0.8rem; font-weight: 500; color: var(--accent);
+  background: var(--accent-soft); padding: 1px 6px; border-radius: 4px; white-space: nowrap;
+  vertical-align: middle; font-variant-numeric: tabular-nums;
+}
+.en { font-family: var(--font-mono); font-size: max(0.82em, 12px); color: var(--muted); }
+.muted { color: var(--muted); }
+.note { font-size: var(--step--1); color: var(--muted); }
+
+/* ---------- sections ---------- */
+.flow { display: grid; gap: 16px; }
+section { display: grid; gap: 16px; padding-top: 40px; scroll-margin-top: 16px; }
+section + section { border-top: 1px solid var(--line); }
+section > header { display: grid; gap: 6px; }
+section > header .num { font-family: var(--font-mono); font-size: var(--step--1); color: var(--muted); }
+ul.plain, ol.plain { margin: 0; padding-left: 1.3em; display: grid; gap: 6px; max-width: 68ch; }
+
+/* ---------- hero ---------- */
+.hero { display: grid; gap: 16px; padding-bottom: 8px; }
+.hero .lead { font-size: var(--step-1); line-height: 1.6; }
+.source { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: var(--step--1); color: var(--muted); }
+
+.summary {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 20px; display: grid; gap: 12px;
+}
+.summary ol { margin: 0; padding-left: 1.3em; display: grid; gap: 8px; }
+
+/* ---------- bar charts ---------- */
+figure { margin: 0; }
+.chart {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 16px 20px; display: grid; gap: 14px; min-width: 0;
+}
+.chart .chart-title { font-weight: 600; font-size: var(--step--1); }
+.chart .rows { display: grid; gap: 12px; }
+.chart .row { display: grid; gap: 4px; }
+.chart .row-head { display: flex; justify-content: space-between; gap: 12px; font-size: var(--step--1); }
+.chart .row-head .val { font-family: var(--font-mono); font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.chart .track { position: relative; height: 14px; }
+.chart .fill {
+  position: absolute; left: 0; top: 0; bottom: 0; border-radius: 0 4px 4px 0;
+  background: var(--bar-context);
+}
+.chart .fill.key { background: var(--accent); }
+.chart .fill:hover { filter: brightness(1.08); }
+.chart .baseline {
+  position: absolute; top: -4px; bottom: -4px; width: 0; border-left: 2px dashed var(--muted);
+}
+.chart .axis { display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); border-top: 1px solid var(--line); padding-top: 4px; }
+.chart .caption { font-size: 0.8rem; color: var(--muted); }
+
+/* ---------- cards ---------- */
+.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr)); gap: 12px; }
+.card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 16px; display: grid; gap: 8px; align-content: start; min-width: 0;
+}
+.card .tag { font-family: var(--font-mono); font-weight: 500; font-size: var(--step--1); color: var(--muted); }
+.card ul { margin: 0; padding-left: 1.2em; display: grid; gap: 4px; }
+.card .verdict { font-size: var(--step--1); border-top: 1px solid var(--line); padding-top: 8px; }
+.card .verdict b { color: var(--accent); font-weight: 600; }
+
+/* ---------- tables ---------- */
+.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: var(--step--1); line-height: 1.6; }
+th, td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+tr:last-child td { border-bottom: 0; }
+th { font-weight: 600; color: var(--muted); background: var(--code-bg); white-space: nowrap; }
+td:first-child { font-weight: 600; }
+
+/* ---------- callouts ---------- */
+.callout {
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); background: var(--accent-soft);
+  padding: 12px 16px; border-radius: var(--radius); display: grid; gap: 6px; max-width: 68ch;
+}
+.callout.warn { border-color: color-mix(in srgb, var(--crit) 35%, transparent); background: var(--crit-bg); }
+.callout .title { font-weight: 600; }
+
+/* ---------- shift diagram ---------- */
+.shift { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 12px; align-items: stretch; }
+.shift > div { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; display: grid; gap: 6px; align-content: start; min-width: 0; }
+.shift > div.to { border-color: var(--accent); }
+.shift .arrow { align-self: center; color: var(--muted); font-size: 1.4rem; }
+.shift .tag { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); letter-spacing: 0.04em; }
+.shift .to .tag { color: var(--accent); }
+@media (max-width: 560px) {
+  .shift { grid-template-columns: minmax(0, 1fr); }
+  .shift .arrow { justify-self: center; transform: rotate(90deg); }
+}
+
+/* ---------- quote ---------- */
+blockquote {
+  margin: 0; padding: 4px 0 4px 20px; border-left: 1px solid var(--line); max-width: 68ch;
+  font-family: var(--font-display); font-size: var(--step-1); line-height: 1.6;
+}
+blockquote cite { display: block; margin-top: 6px; font-family: var(--font-body); font-size: var(--step--1); font-style: normal; color: var(--muted); }
+
+/* ---------- quiz ---------- */
+.quiz { display: grid; gap: 8px; }
+details { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+summary { cursor: pointer; padding: 12px 16px; font-weight: 500; list-style: none; display: grid; grid-template-columns: 2.5rem minmax(0, 1fr); gap: 4px; }
+summary::-webkit-details-marker { display: none; }
+summary .qn { font-family: var(--font-mono); color: var(--accent); }
+summary:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: var(--radius); }
+details[open] summary { border-bottom: 1px solid var(--line); }
+details .answer { padding: 12px 16px 14px calc(16px + 2.5rem + 4px); }
+@media (max-width: 480px) { details .answer { padding-left: 16px; } }
+
+/* ---------- checklist ---------- */
+.checklist { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.checklist label { display: grid; grid-template-columns: 1.25rem minmax(0, 1fr); gap: 10px; align-items: start; padding: 10px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); cursor: pointer; }
+.checklist input { margin: 5px 0 0; accent-color: var(--accent); width: 1rem; height: 1rem; }
+.checklist input:checked + span { color: var(--muted); text-decoration: line-through; }
+.checklist .how { display: block; font-size: var(--step--1); color: var(--muted); text-decoration: none; }
+
+footer.end { padding-top: 40px; border-top: 1px solid var(--line); margin-top: 40px; display: grid; gap: 8px; font-size: var(--step--1); color: var(--muted); }
+
+/* ---------- code block (added for this note; uses existing tokens only) ---------- */
+pre {
+  margin: 0; padding: 14px 16px; overflow-x: auto;
+  background: var(--code-bg); border: 1px solid var(--line); border-radius: var(--radius);
+  font-family: var(--font-mono); font-size: var(--step--1); line-height: 1.6;
+}
+pre code { background: none; padding: 0; font-size: inherit; }
+</style>
+</head>
+<body>
+<nav style="max-width:72rem;margin:0 auto;padding:16px 16px 0;font-size:0.9375rem"><a href="../index.html">전체 노트 목록</a></nav>
+<div class="page">
+
+  <nav class="toc" aria-label="목차">
+    <h2>목차</h2>
+    <ol>
+      <li><a href="#newjob">데이터팀의 일이 바뀐다</a></li>
+      <li><a href="#pattern">앞선 회사들의 공통 패턴</a></li>
+      <li><a href="#same">사람에게 좋은 데이터가 AI에게도 좋다</a></li>
+      <li><a href="#mcpweb">MCP 거미줄이 안 되는 이유</a></li>
+      <li><a href="#fivetran">Fivetran 내부 구조</a></li>
+      <li><a href="#map">데이터베이스 지도: agents 스키마</a></li>
+      <li><a href="#mirror">에이전트와 데이터베이스의 궁합</a></li>
+      <li><a href="#vector">비정형 데이터와 벡터 인덱스</a></li>
+      <li><a href="#demo">F1 데모는 어떻게 만들었나</a></li>
+      <li><a href="#ask">데모에 질문해 보기</a></li>
+      <li><a href="#conclusion">결론</a></li>
+      <li><a href="#recap">핵심 정리</a></li>
+      <li><a href="#quiz">점검 퀴즈</a></li>
+      <li><a href="#apply">내 팀에 적용하기</a></li>
+      <li><a href="#glossary">용어 정리</a></li>
+      <li><a href="#timeline">영상 타임라인</a></li>
+    </ol>
+  </nav>
+
+  <main>
+    <header class="hero">
+      <span class="eyebrow">학습 노트 · AI Engineer 발표 · 2026-12-05 · 27분 · 영어 발표 한글 정리</span>
+      <h1>데이터팀의 새 일은 AI에게 맥락을 주는 것</h1>
+      <p class="lead">AI 에이전트는 SQL과 차트를 잘 만든다. 그래서 데이터팀의 일은 대시보드 만들기에서 AI에게 믿을 만한 맥락을 대 주는 일로 옮겨 간다. 방법은 새 도구를 사는 것이 아니다. 이미 있는 데이터 웨어하우스에 AI를 연결하고, 그 안에 데이터베이스 지도를 테이블로 넣어 두는 것이다.</p>
+      <div class="source">
+        <span>원본 영상: <a href="https://www.youtube.com/watch?v=jluFLznjXSo" target="_blank" rel="noopener">UPDATED: The New Job of the Data Team Is Providing Context to AI</a></span>
+        <span>발표: George Fraser (Fivetran)</span>
+      </div>
+      <p class="note">영어 발표의 자동 자막을 바탕으로 한글로 정리했다. 수치와 사례는 모두 발표자가 말한 것이고 원 출처를 따로 확인하지는 않았다. 자막에서 뭉개진 이름은 확실한 것만 바로잡았고, 확실하지 않은 것에는 "(추정)"을 붙였다. 화면에 나온 코드와 도표는 자막에 없어서 옮기지 못했다. <span class="ts">mm:ss</span>는 영상 위치다.</p>
+    </header>
+
+    <div class="summary" style="margin-top:24px">
+      <span class="eyebrow">3분 요약</span>
+      <ol>
+        <li>AI가 쿼리와 차트를 만들 수 있게 됐다. 데이터팀의 새 일은 <strong>AI를 맥락에 연결하는 것</strong>이다.</li>
+        <li>발표자가 든 회사들(Ramp, Stripe, DoorDash, OpenAI, Anthropic)은 모두 <strong>사람용 BI를 위해 만든 데이터 스택에 AI를 그대로 연결</strong>했다.</li>
+        <li>AI를 업무 시스템마다 MCP로 직접 붙이는 방식은 <strong>실제로는 잘 안 된다.</strong> 원천 데이터는 지저분하고, 시스템별 질의 언어는 약하고, 시스템끼리 조인이 안 된다.</li>
+        <li>에이전트에게 데이터베이스를 그냥 열어 주면 답이 나쁘다. <strong>지도가 필요하다.</strong> 발표자의 제안은 <code>agents</code> 스키마와 <code>root</code> 테이블에 설명을 넣어 두는 것이다.</li>
+        <li>문서나 녹취록 같은 비정형 데이터도 같은 데이터베이스에 넣는다. 검색은 <strong>데이터 플랫폼에 내장된 벡터 인덱스</strong>로 한다.</li>
+        <li>F1 데이터로 만든 데모는 약 5시간이 걸렸다. 에이전트의 시스템 프롬프트는 "<code>agents.root</code>를 먼저 보라"는 말뿐이다.</li>
+        <li>결론: <strong>맥락은 데이터팀이 맡는다.</strong> 표준 부품을 쓰고, 정의는 코드로 남긴다.</li>
+      </ol>
+    </div>
+
+    <div class="flow">
+
+      <!-- 1 -->
+      <section id="newjob">
+        <header><span class="num">01</span><h2>데이터팀의 일이 바뀐다 <span class="ts">00:50</span></h2></header>
+        <p>발표자는 Fivetran 사람이다. Fivetran은 여러 업무 시스템의 데이터를 한곳으로 옮겨 주는 회사다. 발표자에 따르면 Fivetran은 올해 dbt Labs와 합쳤다. dbt는 옮겨 온 데이터를 쓰기 좋게 가공하는 도구다. 두 회사는 10년 넘게 수천 개 회사의 데이터팀을 상대해 왔다고 한다.</p>
+        <p>발표자가 보는 변화는 이렇다. AI 에이전트는 SQL 쿼리를 쓰고 차트를 그리는 일을 잘한다. 데이터팀이 하던 일의 큰 부분을 AI가 할 수 있다는 뜻이다.</p>
+        <div class="shift" aria-label="데이터팀 역할의 이동">
+          <div><span class="tag">지금까지</span><b>비즈니스 인텔리전스</b><span class="muted">사람이 볼 대시보드를 사람이 만든다</span></div>
+          <span class="arrow" aria-hidden="true">→</span>
+          <div class="to"><span class="tag">앞으로</span><b>AI에게 맥락 대 주기</b><span class="muted">AI가 정확한 데이터에 근거해 답하도록 연결하고 정리한다</span></div>
+        </div>
+        <h3>대시보드는 더 많아지고 더 빨리 버려진다 <span class="ts">01:10</span></h3>
+        <p>발표자는 "비즈니스 인텔리전스<span class="en"> business intelligence, BI</span>는 죽었다"고 말한다. 요즘은 대시보드를 아티팩트라고 부른다는 농담도 덧붙인다. 이름만 바뀐 것은 아니라는 것이 발표자의 주장이다.</p>
+        <ul class="plain">
+          <li>사람이 하던 대시보드 작업은 이제 AI가 할 수 있고, 그렇게 해야 한다.</li>
+          <li>만드는 시간이 짧아졌으니, 짧게 쓰고 버리는 대시보드를 더 많이 만들어도 된다.</li>
+          <li>그래도 대시보드는 <strong>맞는 답</strong>을 보여 줘야 한다.</li>
+          <li>대시보드만이 아니다. 스스로 일하는 자율 에이전트도 데이터에 근거한 답이 필요하다.</li>
+        </ul>
+        <h3>풀어야 할 질문 <span class="ts">02:00</span></h3>
+        <p>영업 책임자가 Claude, ChatGPT, Slack 같은 곳에서 "파이프라인 전환율을 높일 아이디어 세 가지를 달라"고 묻는다고 하자. 사람들은 AI에게 이렇게 열린 질문을 던지길 좋아한다. 발표자는 이 습관을 장려해야 한다고 본다. 문제는 이런 질문에 <strong>진짜 데이터에 근거한 좋은 답</strong>이 나오게 하는 방법이다.</p>
+      </section>
+
+      <!-- 2 -->
+      <section id="pattern">
+        <header><span class="num">02</span><h2>앞선 회사들의 공통 패턴 <span class="ts">02:30</span></h2></header>
+        <p>발표자는 지난 6개월 사이에 이 문제를 잘 푸는 패턴이 드러났다고 말한다. 기술에 앞선 회사 여러 곳에서 같은 모습을 봤다고 한다.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>회사</th><th>발표자가 설명한 내용</th></tr></thead>
+            <tbody>
+              <tr><td>Ramp</td><td>법인 카드 회사. 작년부터 시작해 앞서 있다. dbt로 모델링하고 Snowflake에 저장한 데이터에 에이전트형 데이터 분석가를 연결했다</td></tr>
+              <tr><td>Stripe</td><td>지식 AI 에이전트를 Stripe의 데이터 플랫폼에 연결했다. 이름은 자막에 "Kai"로 들린다(추정)</td></tr>
+              <tr><td>DoorDash</td><td>데이터를 복제하고 모델링한 뒤 그 데이터에 AI를 연결했다. 이름은 자막에 "Vera"로 들린다(추정). 발표자는 DoorDash가 Fivetran과 dbt의 큰 고객이라고 밝혔다</td></tr>
+              <tr><td>OpenAI, Anthropic</td><td>두 회사 모두 사내 데이터 에이전트를 만들어 데이터 플랫폼에 연결했다. 발표자는 두 회사가 첫 데이터 스택을 만들 때부터 Fivetran 고객이었다고 말했다</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>발표자는 이 회사들이 블로그에 과정을 써 뒀으니 읽어 보라고 권한다.</p>
+        <div class="callout">
+          <span class="title">공통점 하나 <span class="ts">04:10</span></span>
+          <span>모두 <strong>BI를 위해 만들어 둔 바로 그 데이터 스택</strong>에 AI를 연결했다. 몇 년 동안 사람에게 답을 주던 스택이 이제 AI 에이전트가 믿고 쓰는 기준 데이터가 됐다.</span>
+        </div>
+        <p class="note">발표자는 Fivetran 소속이고, 예로 든 회사 여럿이 Fivetran이나 dbt 고객이다. "기존 데이터 스택 위에 지으라"는 주장은 발표자 회사의 제품과 이해관계가 맞닿아 있다. 그 점을 감안해 읽자.</p>
+      </section>
+
+      <!-- 3 -->
+      <section id="same">
+        <header><span class="num">03</span><h2>사람에게 좋은 데이터가 AI에게도 좋다 <span class="ts">04:30</span></h2></header>
+        <p>이 관점에서 AI는 데이터 스택의 <strong>새 소비자</strong>다. 구조는 예전과 같다. 업무 시스템의 데이터를 데이터 웨어하우스나 데이터 레이크로 복제한다. 예전에는 거기에 BI 도구를 붙였다. 이제는 같은 곳에 AI 에이전트를 붙인다.</p>
+        <p>발표자는 AI가 사람과 아주 비슷하게 행동한다고 말한다. 그래서 사람이 데이터를 잘 쓰게 해 주던 조건이 AI에게도 그대로 통한다.</p>
+        <ol class="plain">
+          <li><strong>한곳에 모은다.</strong> 모든 업무 시스템의 데이터를 데이터베이스 하나에 넣어야 시스템을 넘나드는 조인을 할 수 있다.</li>
+          <li><strong>모델링한다.</strong> 우리 회사 사정에 맞게 데이터를 다시 짠다.</li>
+          <li><strong>단순하게 만든다.</strong> 발표자는 모델링의 본질을 단순화라고 본다. 원천 시스템의 지저분하고 복잡한 데이터를 정돈된 모습으로 보여 주는 일이다.</li>
+        </ol>
+        <p>따라서 그동안 사람을 위해 데이터를 정리해 온 투자가 AI를 위한 토대가 된다.</p>
+        <h3>새로 할 일: 비정형 데이터 <span class="ts">05:50</span></h3>
+        <p>새로 생긴 일도 있다. 가장 큰 것이 비정형 데이터<span class="en"> unstructured data</span>다. 표로 정리되지 않은 글, 문서, 녹취록 같은 것이다. AI는 글을 아주 빨리 읽는다. 발표자는 특정 조건의 고객과 나눈 통화 녹취록 천 건을 읽는 일을 예로 든다. 예전에는 사람이 하기 어려웠던 분석이다.</p>
+      </section>
+
+      <!-- 4 -->
+      <section id="mcpweb">
+        <header><span class="num">04</span><h2>MCP 거미줄이 안 되는 이유 <span class="ts">06:20</span></h2></header>
+        <p>발표자가 "하지 말라"고 하는 방식이 있다. AI 비서를 MCP<span class="en"> Model Context Protocol</span> 연결로 업무 시스템 하나하나에 직접 붙이는 방식이다. 발표자는 이것을 "MCP 웹"이라고 부른다. 앞에서 든 회사 중 이렇게 하는 곳은 없다고 한다.</p>
+        <p>얼핏 보면 그럴듯하다. Salesforce 데이터를 물으려면 Salesforce 커넥터를 붙이면 될 것 같다. 발표자는 사람에 빗대어 반박한다. 분석가에게 "시스템마다 로그인해서 화면을 눌러 보며 사업 현황을 답해 달라"고 하면 어떻게 될까. 할 수는 있다. 하지만 아주 오래 걸리고 실수가 많다. MCP 도구로 데이터 질문에 답하는 일이 그와 비슷하다.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>문제</th><th>발표자의 설명</th></tr></thead>
+            <tbody>
+              <tr><td>원천 데이터가 지저분하다 <span class="ts">07:10</span></td><td>업무 시스템의 데이터는 정리돼 있지 않다. 발표자는 깨끗한 Salesforce를 가진 회사는 없다고 농담한다. 웨어하우스의 데이터는 회사 규칙에 맞게 이미 정리돼 있다</td></tr>
+              <tr><td>질의 언어가 약하다 <span class="ts">07:40</span></td><td>Salesforce는 SOQL을 쓴다. SQL의 변형이다. Jira는 JQL을 쓴다. 발표자는 JQL이 SQL의 변형조차 아니라고 깎아내린다. Slack MCP 서버는 검색창에 넣는 검색어가 도구의 전부다</td></tr>
+              <tr><td>조인이 안 된다 <span class="ts">08:20</span></td><td>데이터가 서로 다른 시스템에 흩어져 있다. 여러 시스템을 묶어서 물을 수 없다</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="note">자막에는 "so-called queries"로 적혀 있다. 문맥상 Salesforce의 질의 언어 SOQL을 말한 것으로 보고 고쳤다.</p>
+        <h3>MCP가 쓸모 있는 곳 <span class="ts">08:40</span></h3>
+        <div class="pair">
+          <div class="card">
+            <span class="tag">MCP 도구로 직접 연결</span>
+            <ul>
+              <li>행동을 실행할 때</li>
+              <li>방금 바뀐 개별 레코드를 가져올 때</li>
+              <li>원천 시스템에 바로 묻기 때문에 지연이 없다</li>
+            </ul>
+            <p class="verdict"><b>역할</b>: 실행과 최신 한 건 조회</p>
+          </div>
+          <div class="card">
+            <span class="tag">데이터 스택에 연결</span>
+            <ul>
+              <li>사업 전반의 맥락을 모을 때</li>
+              <li>여러 시스템을 묶어 분석할 때</li>
+              <li>회사 규칙대로 정리된 데이터가 필요할 때</li>
+            </ul>
+            <p class="verdict"><b>역할</b>: 맥락 수집과 분석</p>
+          </div>
+        </div>
+        <div class="callout">
+          <span class="title">문제는 프로토콜이 아니라 도구다 <span class="ts">10:10</span></span>
+          <span>발표자는 뒤에서 이 말을 보탠다. MCP는 외부 도구를 연결하는 프로토콜일 뿐이고 좋고 나쁨이 없다. 문제는 원천 시스템마다 딸린 <strong>도구의 질</strong>이다. 실제로 Fivetran의 에이전트들도 데이터 웨어하우스에 접근할 때는 MCP 서버를 거친다.</span>
+        </div>
+      </section>
+
+      <!-- 5 -->
+      <section id="fivetran">
+        <header><span class="num">05</span><h2>Fivetran 내부 구조 <span class="ts">09:00</span></h2></header>
+        <p>발표자는 Fivetran이 이 방식을 2년쯤 써 왔다고 말한다. 화면의 도표를 말로 옮기면 이렇다.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>층</th><th>구성</th></tr></thead>
+            <tbody>
+              <tr><td>데이터를 읽는 쪽</td><td>Slack 안의 데이터 봇, 직접 연결한 Claude, 자율 고객 지원 에이전트</td></tr>
+              <tr><td>연결 방식</td><td>모두 MCP 서버 하나를 거친다</td></tr>
+              <tr><td>데이터</td><td>BigQuery 데이터 웨어하우스. 그 안에 10년 동안 조금씩 키워 온 큰 dbt 모델이 있다. BI 도구가 쓰는 것과 같은 모델이다</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>자율 고객 지원 에이전트는 Fivetran 사용자의 질문에 답한다. 답을 확신할 수 있는 종류의 질문이면 사람을 거치지 않고 바로 답한다. 이 에이전트도 같은 데이터 스택에 연결돼 있다. BI를 위해 만든 스택이 자율 에이전트까지 받쳐 주는 셈이다.</p>
+        <p class="note">발표자는 발표장으로 오는 기차에서 Claude에게 질문 하나를 던졌는데 아직 답이 안 나왔다고 말했다. 열린 질문은 오래 걸릴 수 있다는 점도 함께 읽힌다.</p>
+        <p>이 구조를 만들려면 두 가지를 풀어야 한다. 에이전트에게 <strong>데이터베이스 지도</strong>를 주는 일과, <strong>비정형 데이터</strong>를 끌어들이는 일이다. 다음 두 섹션이 그 답이다.</p>
+      </section>
+
+      <!-- 6 -->
+      <section id="map">
+        <header><span class="num">06</span><h2>데이터베이스 지도: agents 스키마 <span class="ts">10:40</span></h2></header>
+        <p>에이전트를 데이터베이스에 붙여 놓고 "알아서 둘러보라"고 하면 좋은 답이 나오지 않는다. 발표자는 Fivetran이 직접 해 봤다고 말한다. 모델이 좋아져서 6개월 전보다는 낫지만, 여전히 좋은 방법은 아니라고 한다. 에이전트에게는 지도가 필요하다.</p>
+        <h3>지도를 따로 살 필요는 없다 <span class="ts">11:00</span></h3>
+        <p>데이터베이스 앞에 놓는 맥락 카탈로그를 파는 회사가 많다. 발표자는 그런 도구가 필요 없다고 단언한다. 근거는 단순하다. 메타데이터도 데이터다. 데이터베이스에 무엇이 있는지 설명하는 데이터는 <strong>그 데이터베이스 안에</strong> 넣으면 된다.</p>
+        <h3>발표자가 제안한 표준 <span class="ts">11:30</span></h3>
+        <p>발표자는 이것을 "세상에서 가장 단순한 표준"이라고 부른다. 웹사이트도 있다고 한다. 코딩 에이전트에게 저장소를 설명해 주는 <code>AGENTS.md</code>의 데이터베이스판이라는 설명이다.</p>
+        <ol class="plain">
+          <li>데이터베이스에 <code>agents</code>라는 스키마를 만든다.</li>
+          <li>그 안에 <code>root</code>라는 테이블을 둔다. 이 테이블에는 마크다운 글이 든 컬럼이 있다. 그 글이 <code>agents</code> 스키마의 나머지 테이블을 설명한다.</li>
+          <li>나머지 테이블은 쓰는 쪽이 정한다. 정해진 모양이 없다.</li>
+        </ol>
+        <pre><code>-- 예시: 발표 화면의 코드가 아니다. 설명을 바탕으로 그린 구조다.
+-- 테이블과 컬럼 이름은 이 노트에서 임의로 붙였다.
+
+agents.root      -- 마크다운 설명. 아래 테이블을 어떻게 읽을지 알려 준다
+agents.tables    -- 정규화 스키마의 테이블마다 무엇이 들었는지
+agents.columns   -- 컬럼마다 무슨 뜻인지
+agents.joins     -- 테이블끼리 어떻게 조인하는지</code></pre>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>어디</th><th>root 뒤의 테이블에 넣은 것</th></tr></thead>
+            <tbody>
+              <tr><td>Fivetran 운영 환경 <span class="ts">12:00</span></td><td>BI 도구 Looker의 모델을 옮긴 메타데이터. 지금 Fivetran에서 가장 좋은 메타데이터 출처가 Looker이기 때문이다</td></tr>
+              <tr><td>F1 데모 <span class="ts">21:00</span></td><td>테이블 설명, 컬럼 설명, 조인 방법. 테이블 3개다</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>발표자는 이 세 가지만 알려 줘도 에이전트가 꽤 멀리 간다고 말한다. 다만 정보를 얼마나 주는 것이 가장 좋은지는 아직 실험 중이라고 덧붙인다. 정해진 답이 없는 문제다.</p>
+        <p class="note">맥락 카탈로그가 필요 없다는 주장은 데이터 웨어하우스 중심 구조를 미는 발표자 회사의 입장과 같은 방향이다. 우리 팀 규모와 권한 관리 요구에 맞는지는 따로 따져 봐야 한다.</p>
+      </section>
+
+      <!-- 7 -->
+      <section id="mirror">
+        <header><span class="num">07</span><h2>에이전트와 데이터베이스의 궁합 <span class="ts">12:20</span></h2></header>
+        <p>발표자는 이 패턴이 잘 통하는 이유를 둘의 성격에서 찾는다. 에이전트와 데이터베이스는 강점과 약점이 서로 거울에 비춘 듯 반대다.</p>
+        <div class="pair">
+          <div class="card">
+            <span class="tag">에이전트</span>
+            <ul>
+              <li>열린 질문을 해석한다. 다른 소프트웨어는 못 하는 일이다</li>
+              <li>개념을 이해하는 듯이 행동한다</li>
+              <li>답을 쉬운 말로 설명해 준다</li>
+            </ul>
+            <p class="verdict"><b>약점</b>: 아무것도 기억하지 못한다. 같은 질문에도 결과가 달라질 수 있다</p>
+          </div>
+          <div class="card">
+            <span class="tag">데이터베이스</span>
+            <ul>
+              <li>기억하는 일만 한다</li>
+              <li>같은 질의에는 같은 답을 준다</li>
+            </ul>
+            <p class="verdict"><b>약점</b>: 기억 말고는 할 수 있는 일이 없다</p>
+          </div>
+        </div>
+        <p>발표자는 에이전트를 영화 「메멘토」의 주인공에 빗댄다. 기억을 못 해서 스스로에게 쪽지를 남겨야 하는 사람이다. 데이터베이스가 그 쪽지 역할을 한다. 사업 데이터를 저장하고, 작은 테이블 몇 개에 데이터베이스 지도까지 저장한다.</p>
+        <p>발표자가 강조하는 점은 비용이다. 요즘 방식의 데이터 스택을 이미 쓰는 회사라면 <strong>새로 살 것이 없다.</strong></p>
+      </section>
+
+      <!-- 8 -->
+      <section id="vector">
+        <header><span class="num">08</span><h2>비정형 데이터와 벡터 인덱스 <span class="ts">13:50</span></h2></header>
+        <p>분석 업무는 그동안 비정형 데이터를 거의 다루지 않았다. 대시보드로는 글을 가지고 할 수 있는 일이 없었기 때문이다. 이제는 에이전트가 글을 읽을 수 있다. 그러려면 글을 <strong>검색할 수 있게</strong> 만들어야 한다.</p>
+        <p>흔한 방법은 벡터 검색이다. 글을 뜻을 담은 숫자 묶음(임베딩<span class="en"> embedding</span>)으로 바꾸고, 뜻이 가까운 글을 찾는다. 이때 쓰는 색인이 벡터 인덱스<span class="en"> vector index</span>다.</p>
+        <div class="callout">
+          <span class="title">벡터 데이터베이스를 따로 사지 말라는 주장 <span class="ts">14:10</span></span>
+          <span>발표자에 따르면 주요 데이터 플랫폼은 이제 모두 벡터 인덱스를 내장하고 있고 잘 돌아간다. 전용 벡터 인덱스가 조금 더 좋을 수는 있다. 그래도 발표자는 <strong>모든 것이 한 시스템에 있는 편</strong>이 더 낫다고 본다. 정형 조건과 비정형 검색을 한 쿼리에 섞어 쓸 수 있기 때문이다.</span>
+        </div>
+        <h3>글은 데이터베이스에 넣어도 된다 <span class="ts">15:40</span></h3>
+        <p>긴 글이나 파일은 S3 같은 저장소에 따로 둬야 한다고 생각하는 사람이 있다. 발표자는 그렇지 않다고 말한다. 요즘 데이터베이스는 아주 긴 글도 텍스트 컬럼에 잘 담는다. 그래서 데모에서도 비정형 데이터를 정형 데이터와 같은 데이터베이스에 넣었다.</p>
+      </section>
+
+      <!-- 9 -->
+      <section id="demo">
+        <header><span class="num">09</span><h2>F1 데모는 어떻게 만들었나 <span class="ts">14:50</span></h2></header>
+        <p>Fivetran 내부 데이터는 크고 설명이 오래 걸린다. 그래서 발표자는 F1(포뮬러 원) 데이터로 데모를 만들었다. 고른 이유는 두 가지다. 공개된 데이터가 자세하고, 정형과 비정형이 함께 있다.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>종류</th><th>출처</th><th>내용</th></tr></thead>
+            <tbody>
+              <tr><td>정형</td><td>OpenF1 API</td><td>경기 데이터. 각 차가 매 순간 어디 있었는지 같은 원격 측정값까지 있다</td></tr>
+              <tr><td>비정형</td><td>F1 웹사이트</td><td>규정, 용어집, 경기 뒤 기자회견 녹취록</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <h3>조립 순서 <span class="ts">16:30</span></h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>단계</th><th>쓴 것</th><th>한 일</th></tr></thead>
+            <tbody>
+              <tr><td>1. 수집</td><td>Fivetran 커넥터 SDK</td><td>커넥터 2개가 API를 부르고 응답을 풀어 행으로 적재한다. 코드는 발표자가 아니라 Codex가 썼다</td></tr>
+              <tr><td>2. 저장</td><td>BigQuery</td><td>원본 그대로의 소스 테이블로 들어온다</td></tr>
+              <tr><td>3. 모델링</td><td>dbt</td><td>API가 준 어색한 형식을 정규화한다. 에이전트가 찾아다니고 이해하기 쉽게 하려는 것이다</td></tr>
+              <tr><td>4. 벡터화</td><td>dbt 모델</td><td>글을 임베딩으로 바꾸고 벡터 인덱스를 만든다. 새로 들어온 것만 처리하는 증분 방식이다</td></tr>
+              <tr><td>5. 에이전트</td><td>Gemini 에이전트</td><td>Google Cloud에서 설정하기 편해서 골랐다. 다른 에이전트를 써도 된다</td></tr>
+              <tr><td>6. 평가</td><td>파이썬 코드</td><td>정답을 아는 질문 묶음. CI에서 돌린다</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>커넥터 SDK는 커넥터에서 데이터를 가져오는 부분만 파이썬으로 쓰고, 실행은 Fivetran 플랫폼에 맡기는 도구다. 발표자는 사람이 직접 쓰지 말고 AI 에이전트에게 쓰게 하라고 권한다.</p>
+        <p>dbt 모델은 SQL 쿼리에 가깝다. 거기에 이 쿼리를 어떻게 파이프라인으로 돌릴지 알려 주는 짧은 설정 구문이 붙는다. 발표자가 보여 준 모델은 F1 용어집의 글을 임베딩으로 바꾸고 벡터 인덱스를 만들라는 내용이었다.</p>
+        <p class="note">Fivetran 커넥터 SDK와 dbt는 발표자 회사의 제품이다. 발표자도 구성 요소가 특정 회사 전용은 아니고 조립하는 패턴이 핵심이라고 말했다. 다른 도구로 바꿔도 되는지 따져 보며 읽자.</p>
+
+        <h3>스키마 세 층 <span class="ts">20:40</span></h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>스키마</th><th>만드는 것</th><th>내용</th></tr></thead>
+            <tbody>
+              <tr><td>소스</td><td>커넥터</td><td>API에서 나온 그대로의 데이터</td></tr>
+              <tr><td>정규화</td><td>dbt</td><td>정돈된 테이블. 임베딩과 벡터 인덱스가 여기에 있다</td></tr>
+              <tr><td>에이전트</td><td>사람이 정의</td><td>테이블, 조인, 컬럼 설명. 정규화 스키마를 설명한다</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <figure class="chart" aria-label="데모의 테이블 수 비교: 에이전트 스키마 3개, 정규화 스키마 30개">
+          <span class="chart-title">지도는 작고 영토는 크다 (테이블 수)</span>
+          <div class="rows">
+            <div class="row">
+              <div class="row-head"><span>에이전트 스키마 (지도)</span><span class="val">3</span></div>
+              <div class="track"><div class="fill key" style="width:10%" title="에이전트 스키마: 테이블 3개"></div></div>
+            </div>
+            <div class="row">
+              <div class="row-head"><span>정규화 스키마 (실제 데이터)</span><span class="val">30</span></div>
+              <div class="track"><div class="fill" style="width:100%" title="정규화 스키마: 테이블 30개"></div></div>
+            </div>
+          </div>
+          <div class="axis"><span>0</span><span>15</span><span>30</span></div>
+          <span class="caption">발표자가 데모에서 말한 수치다. 테이블 3개가 테이블 30개를 설명한다. 발표자가 센 3개에 <code>root</code> 테이블이 들어가는지는 자막만으로는 알 수 없다.</span>
+        </figure>
+
+        <h3>시스템 프롬프트는 한 줄 <span class="ts">18:00</span></h3>
+        <p>에이전트의 시스템 프롬프트는 "<code>agents.root</code>를 보라. 필요한 것은 거기서 다 알 수 있다"는 내용이 전부다. 설명이 프롬프트가 아니라 데이터베이스에 있다. 그래서 데이터가 바뀌어 설명을 고치면 에이전트가 <strong>자동으로 새 내용을 따라간다.</strong></p>
+
+        <h3>평가는 꼭 둔다 <span class="ts">18:20</span></h3>
+        <p>발표자는 에이전트 시스템에는 반드시 평가<span class="en"> eval</span>가 있어야 한다고 말한다. 성능 벤치마크와 같은 역할이다. 한번 만든 뒤 고치다가 망가뜨리지 않으려고 두는 것이다. 데모에서는 보기 10개 중 정답이 하나인 객관식으로 만들었다. 평가를 만드는 방식은 여러 가지가 있다고 덧붙였다.</p>
+
+        <h3>하이브리드 쿼리 <span class="ts">19:40</span></h3>
+        <p>에이전트가 쓰는 쿼리의 예로 발표자는 "2025년에 타이어 문제에 대해 무슨 말이 나왔나"를 들었다. 이 질문에는 조건이 두 종류 섞여 있다.</p>
+        <ul class="plain">
+          <li><strong>비정형 조건</strong>: 타이어 문제에 관한 내용을 찾는다. BigQuery의 벡터 검색 함수를 쓴다.</li>
+          <li><strong>정형 조건</strong>: 경기 뒤 녹취록이고, 2025년 것이다.</li>
+        </ul>
+        <pre><code>-- 예시: 발표 화면의 쿼리가 아니다. 구조만 보여 주는 의사 SQL이다.
+-- 테이블, 컬럼, 함수 이름은 실제와 다르다.
+
+SELECT 발언자, 발언
+FROM 벡터검색(녹취록_조각, '타이어 문제')   -- 비정형: 뜻이 가까운 글 찾기
+WHERE 종류 = '경기 뒤 기자회견'             -- 정형: 종류로 거르기
+  AND 연도 = 2025                           -- 정형: 연도로 거르기</code></pre>
+        <p>발표자는 사람과 에이전트가 묻는 질문 중 이런 꼴이 아주 많다고 말한다. 데이터가 한 데이터베이스에 있으면 이런 쿼리를 쉽게 쓸 수 있다.</p>
+
+        <h3>만드는 데 든 시간 <span class="ts">21:30</span></h3>
+        <figure class="chart" aria-label="데모 제작 시간: 처음 만들기 약 2시간, 구조 정리 약 3시간, 합계 약 5시간">
+          <span class="chart-title">데모 제작 시간 (시간, 발표자의 어림값)</span>
+          <div class="rows">
+            <div class="row">
+              <div class="row-head"><span>처음 만들기 (코드를 거의 안 보고)</span><span class="val">약 2</span></div>
+              <div class="track"><div class="fill" style="width:40%" title="처음 만들기: 약 2시간"></div></div>
+            </div>
+            <div class="row">
+              <div class="row-head"><span>코드를 읽고 구조 정리</span><span class="val">약 3</span></div>
+              <div class="track"><div class="fill" style="width:60%" title="구조 정리: 약 3시간"></div></div>
+            </div>
+            <div class="row">
+              <div class="row-head"><span>합계</span><span class="val">약 5</span></div>
+              <div class="track"><div class="fill key" style="width:100%" title="합계: 약 5시간"></div></div>
+            </div>
+          </div>
+          <div class="axis"><span>0</span><span>2.5</span><span>5</span></div>
+          <span class="caption">발표자는 처음 2시간 동안 코드를 제대로 보지 않고 만들었다. 발표를 한 번 한 뒤 코드를 읽어 보고, 구조가 필요하다고 느껴 3시간을 더 썼다.</span>
+        </figure>
+        <p>눈여겨볼 점은 정리에 쓴 시간이 처음 만든 시간보다 길다는 것이다. AI가 빨리 만들어 준 코드도 사람이 읽고 구조를 잡는 시간이 따로 든다.</p>
+      </section>
+
+      <!-- 10 -->
+      <section id="ask">
+        <header><span class="num">10</span><h2>데모에 질문해 보기 <span class="ts">21:50</span></h2></header>
+        <p>발표자는 Gemini의 기본 화면에서 F1 분석 에이전트에게 질문을 던졌다. 처음에는 노트북이 와이파이에 연결돼 있지 않아 잠시 멈췄다. 발표자의 휴대폰을 핫스팟으로 써서 이어 갔다.</p>
+        <h3>"올해 가장 발전한 드라이버는?" <span class="ts">23:10</span></h3>
+        <ol class="plain">
+          <li><strong>지도 읽기.</strong> 에이전트는 먼저 에이전트 스키마의 테이블 3개를 읽는다. 여기서 정규화 스키마의 테이블 30개가 무엇인지 안다.</li>
+          <li><strong>정찰 쿼리.</strong> 데이터베이스에 실제로 무엇이 들었는지 작은 쿼리로 찔러 본다. 발표자는 에이전트가 흔히 하는 행동이라고 설명한다.</li>
+          <li><strong>되묻기.</strong> "발전"의 기준이 모호하다. 에이전트는 기준을 정해 달라고 되물었다. 발표자는 "경기에서 올린 순위"로 하자고 답했다.</li>
+          <li><strong>본 쿼리.</strong> 조인이 여러 개 들어간 긴 쿼리를 썼다. 발표자는 사람 분석가가 쓰는 쿼리와 많이 닮았다고 평했다. 스키마가 크면 그렇게 된다.</li>
+          <li><strong>답.</strong> 이 기준으로는 Lance Stroll이 나왔다.</li>
+        </ol>
+        <div class="callout">
+          <span class="title">지표가 답을 정한다</span>
+          <span>답을 들은 객석이 고개를 갸웃했다. 발표자는 F1을 잘 모른다고 밝힌 뒤 이렇게 받았다. "가장 발전한"은 출발점이 가장 낮았다는 뜻일 때가 많다. "가장 빨리 크는 제품"이 늘 좋은 칭찬은 아닌 것과 같다. 열린 질문에서는 <strong>어떤 지표로 재느냐</strong>가 답을 바꾼다. 에이전트가 기준을 되물은 것이 그래서 중요하다.</span>
+        </div>
+        <h3>다른 질문들 <span class="ts">25:20</span></h3>
+        <ul class="plain">
+          <li><strong>이번 시즌 가장 어려운 코너는?</strong> 에이전트는 사고 데이터와 기자회견 녹취록을 함께 보고 답했다. 정형과 비정형을 같이 쓴 예다.</li>
+          <li><strong>가장 잘생긴 드라이버는?</strong> 처음에는 답을 거절했다. 발표자가 계속 밀어붙이자 Charles Leclerc라고 답했다. 발표자가 웃자고 넣은 질문이다.</li>
+        </ul>
+        <p class="note">무대 시연 한 번의 결과다. 답이 맞는지 따로 검증한 내용은 발표에 없다. 발표자는 Gemini가 그날 오류 메시지를 여러 번 냈다고도 말했다.</p>
+      </section>
+
+      <!-- 11 -->
+      <section id="conclusion">
+        <header><span class="num">11</span><h2>결론 <span class="ts">26:00</span></h2></header>
+        <p>발표자는 이 패턴이 결국 아주 단순하다고 정리한다. 그리고 모델이 똑똑해질수록 더 잘 통한다고 말한다. 에이전트에게 주도권을 주는 구조이기 때문이다. 복잡하게 설계한 맥락 시스템으로 모델을 묶어 두는 방식과 반대다.</p>
+        <ul class="plain">
+          <li><strong>맥락은 데이터팀이 맡는다.</strong> 분석을 잘 전달하게 해 주던 능력이 맥락을 잘 전달하게 해 준다.</li>
+          <li><strong>표준 부품을 쓴다.</strong> 특정 업체의 닫힌 생태계에 갇히지 않는다.</li>
+          <li><strong>에이전트와 데이터베이스면 된다.</strong> 이 둘만으로 멀리 갈 수 있다.</li>
+          <li><strong>정의는 코드로 남긴다.</strong> 그래야 에이전트가 그 코드를 대신 써 줄 수 있다.</li>
+        </ul>
+        <blockquote>에이전트와 데이터베이스만 있으면 된다.<cite>발표자의 표현을 옮김 <span class="ts">26:50</span></cite></blockquote>
+      </section>
+
+      <!-- 12 -->
+      <section id="recap">
+        <header><span class="num">12</span><h2>핵심 정리</h2></header>
+        <ol class="plain">
+          <li>AI가 SQL과 차트를 만든다. 데이터팀의 새 일은 <strong>AI를 맥락에 연결하는 것</strong>이다.</li>
+          <li>대시보드는 더 많이, 더 짧게 쓰게 된다. 그래도 답은 맞아야 한다.</li>
+          <li>발표자가 든 앞선 회사들은 <strong>BI용으로 만든 데이터 스택에 AI를 그대로 연결</strong>했다.</li>
+          <li>모으고, 모델링하고, 단순하게 만드는 일은 사람에게도 AI에게도 똑같이 도움이 된다.</li>
+          <li>업무 시스템마다 MCP로 직접 붙이는 방식은 지저분한 데이터, 약한 질의 언어, 조인 불가 때문에 잘 안 된다.</li>
+          <li>MCP 자체가 문제는 아니다. 실행과 최신 레코드 조회에는 쓸모가 있다.</li>
+          <li>에이전트에게는 데이터베이스 지도가 필요하다. <strong><code>agents</code> 스키마와 <code>root</code> 테이블</strong>에 설명을 넣는다.</li>
+          <li>비정형 데이터는 같은 데이터베이스에 넣고 <strong>내장 벡터 인덱스</strong>로 찾는다. 정형 조건과 한 쿼리에 섞을 수 있다.</li>
+          <li>시스템 프롬프트는 "지도를 보라" 한 줄이면 된다. 설명이 데이터베이스에 있으니 바뀌면 자동으로 따라간다. 평가는 꼭 둔다.</li>
+          <li>맥락은 데이터팀이 맡고, 표준 부품을 쓰고, 정의는 코드로 남긴다.</li>
+        </ol>
+      </section>
+
+      <!-- 13 -->
+      <section id="quiz">
+        <header><span class="num">13</span><h2>점검 퀴즈</h2><p class="muted">답을 먼저 떠올린 뒤 눌러서 확인한다.</p></header>
+        <div class="quiz">
+          <details><summary><span class="qn">Q1</span><span>발표자가 말하는 데이터팀의 옛 일과 새 일은 각각 무엇인가?</span></summary><div class="answer">옛 일은 비즈니스 인텔리전스, 곧 사람이 볼 대시보드를 만드는 것이다. 새 일은 AI를 맥락에 연결해 데이터에 근거한 답이 나오게 하는 것이다.</div></details>
+          <details><summary><span class="qn">Q2</span><span>발표자가 예로 든 회사들의 공통점은?</span></summary><div class="answer">BI를 위해 만들어 둔 바로 그 데이터 스택에 AI 에이전트를 연결했다. AI를 위해 스택을 따로 만들지 않았다.</div></details>
+          <details><summary><span class="qn">Q3</span><span>사람에게 좋은 데이터 정리가 AI에게도 통하는 이유는?</span></summary><div class="answer">AI가 사람과 비슷하게 행동하기 때문이다. 한곳에 모아 조인할 수 있게 하고, 회사에 맞게 모델링해 단순하게 보여 주는 일이 둘 다에게 도움이 된다.</div></details>
+          <details><summary><span class="qn">Q4</span><span>업무 시스템마다 MCP로 직접 붙이면 생기는 문제 세 가지는?</span></summary><div class="answer">원천 데이터가 지저분하다. 시스템별 질의 언어(SOQL, JQL, Slack 검색어)가 약하다. 시스템끼리 조인을 할 수 없다.</div></details>
+          <details><summary><span class="qn">Q5</span><span>그렇다면 MCP는 쓰지 말아야 하나?</span></summary><div class="answer">아니다. MCP는 도구를 연결하는 프로토콜일 뿐이다. 행동을 실행하거나 방금 바뀐 레코드 하나를 가져올 때 쓸모가 있다. Fivetran의 에이전트도 웨어하우스에 접근할 때 MCP 서버를 거친다.</div></details>
+          <details><summary><span class="qn">Q6</span><span>에이전트를 데이터베이스에 붙이고 "둘러보라"고만 하면 왜 안 되나? 발표자의 해법은?</span></summary><div class="answer">좋은 답이 나오지 않는다. 지도가 필요하다. 해법은 <code>agents</code> 스키마를 만들고, <code>root</code> 테이블에 나머지 설명 테이블을 안내하는 마크다운을 넣는 것이다.</div></details>
+          <details><summary><span class="qn">Q7</span><span>맥락 카탈로그를 따로 살 필요가 없다는 근거는?</span></summary><div class="answer">메타데이터도 데이터다. 데이터베이스를 설명하는 데이터는 그 데이터베이스 안에 테이블로 넣으면 된다.</div></details>
+          <details><summary><span class="qn">Q8</span><span>에이전트와 데이터베이스가 잘 맞는 이유는?</span></summary><div class="answer">강점과 약점이 반대다. 에이전트는 열린 질문을 해석하고 설명하지만 기억을 못 하고 결과가 흔들린다. 데이터베이스는 기억만 하지만 그것만은 확실히 한다.</div></details>
+          <details><summary><span class="qn">Q9</span><span>전용 벡터 데이터베이스 대신 내장 벡터 인덱스를 쓰라는 이유는?</span></summary><div class="answer">모든 것이 한 시스템에 있으면 벡터 검색과 정형 조건을 한 쿼리에 섞을 수 있다. 예: 타이어 문제에 관한 글을 찾되, 2025년 경기 뒤 녹취록으로 한정한다.</div></details>
+          <details><summary><span class="qn">Q10</span><span>데모 에이전트의 시스템 프롬프트가 짧아서 좋은 점은?</span></summary><div class="answer">설명이 프롬프트가 아니라 데이터베이스에 있다. 데이터가 바뀌어 설명 테이블을 고치면 에이전트가 프롬프트 수정 없이 새 내용을 따라간다.</div></details>
+          <details><summary><span class="qn">Q11</span><span>"가장 발전한 드라이버" 시연이 보여 준 것은?</span></summary><div class="answer">에이전트는 지도를 읽고, 정찰 쿼리를 돌리고, 모호한 기준을 되물은 뒤 긴 쿼리를 썼다. 그리고 어떤 지표로 재느냐에 따라 답이 달라진다.</div></details>
+          <details><summary><span class="qn">Q12</span><span>발표자가 마지막에 남긴 네 가지 권고는?</span></summary><div class="answer">맥락은 데이터팀이 맡는다. 표준 부품을 써서 특정 업체에 갇히지 않는다. 에이전트와 데이터베이스로 충분하다. 정의는 코드로 남겨 에이전트가 쓸 수 있게 한다.</div></details>
+        </div>
+      </section>
+
+      <!-- 14 -->
+      <section id="apply">
+        <header><span class="num">14</span><h2>내 팀에 적용하기</h2><p class="muted">발표 내용을 실행 항목으로 바꾼 것이다. 체크 표시는 이 브라우저에만 저장된다.</p></header>
+        <ul class="checklist">
+          <li><label><input type="checkbox" id="c1"><span>AI 에이전트가 지금 어디서 데이터를 읽는지 적어 본다<span class="how">확인: 정리된 웨어하우스인가, 업무 시스템에 직접 붙인 MCP 도구인가</span></span></label></li>
+          <li><label><input type="checkbox" id="c2"><span>분석 질문은 웨어하우스로, 실행과 최신 한 건 조회는 MCP 도구로 나눈다<span class="how">확인: 여러 시스템을 묶는 질문이 조인 없이 처리되고 있지 않은가</span></span></label></li>
+          <li><label><input type="checkbox" id="c3"><span>데이터베이스에 <code>agents</code> 스키마와 <code>root</code> 테이블을 만든다<span class="how">root에는 나머지 설명 테이블을 어떻게 읽을지 마크다운으로 적는다</span></span></label></li>
+          <li><label><input type="checkbox" id="c4"><span>테이블 설명, 컬럼 설명, 조인 방법을 테이블로 넣는다<span class="how">이미 있는 메타데이터(BI 도구 모델, dbt 문서)가 있으면 그것부터 옮긴다</span></span></label></li>
+          <li><label><input type="checkbox" id="c5"><span>에이전트 시스템 프롬프트를 "지도를 먼저 보라"로 줄인다<span class="how">확인: 테이블이 바뀔 때 프롬프트를 고치지 않아도 되는가</span></span></label></li>
+          <li><label><input type="checkbox" id="c6"><span>쓸 만한 비정형 데이터를 고르고 같은 데이터베이스에 넣는다<span class="how">예: 고객 통화 녹취록, 지원 문의, 내부 문서</span></span></label></li>
+          <li><label><input type="checkbox" id="c7"><span>쓰는 데이터 플랫폼의 내장 벡터 인덱스를 먼저 시험한다<span class="how">확인: 벡터 검색과 정형 조건을 한 쿼리에 섞을 수 있는가</span></span></label></li>
+          <li><label><input type="checkbox" id="c8"><span>정답을 아는 질문으로 평가 묶음을 만들어 CI에서 돌린다<span class="how">확인: 모델이나 설명 테이블을 고친 뒤에도 정답률이 유지되는가</span></span></label></li>
+          <li><label><input type="checkbox" id="c9"><span>지표 정의와 모델링을 코드로 남긴다<span class="how">확인: 에이전트가 그 코드를 읽고 고칠 수 있는가</span></span></label></li>
+        </ul>
+      </section>
+
+      <!-- 15 -->
+      <section id="glossary">
+        <header><span class="num">15</span><h2>용어 정리</h2></header>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>용어</th><th>뜻</th></tr></thead>
+            <tbody>
+              <tr><td>맥락</td><td>Context. AI가 질문에 제대로 답하려면 알아야 하는 배경 정보와 데이터</td></tr>
+              <tr><td>비즈니스 인텔리전스 (BI)</td><td>회사 데이터를 대시보드와 보고서로 만들어 사람이 판단하게 돕는 일</td></tr>
+              <tr><td>데이터 스택</td><td>데이터를 모으고, 저장하고, 가공하고, 보여 주는 도구 묶음</td></tr>
+              <tr><td>데이터 웨어하우스</td><td>여러 시스템의 데이터를 분석용으로 한곳에 모아 둔 데이터베이스. 예: BigQuery, Snowflake</td></tr>
+              <tr><td>기록 시스템</td><td>System of record. 데이터가 처음 만들어지는 업무 시스템. 예: Salesforce, Jira</td></tr>
+              <tr><td>복제</td><td>업무 시스템의 데이터를 웨어하우스로 옮겨 맞춰 두는 일</td></tr>
+              <tr><td>모델링</td><td>원본 데이터를 회사 사정에 맞게 정리하고 단순하게 다시 짜는 일</td></tr>
+              <tr><td>dbt</td><td>SQL로 데이터 모델을 정의하고 파이프라인으로 돌려 주는 도구</td></tr>
+              <tr><td>커넥터</td><td>특정 시스템에서 데이터를 꺼내 웨어하우스에 넣는 프로그램</td></tr>
+              <tr><td>MCP</td><td>Model Context Protocol. AI에 외부 도구를 연결하는 규약</td></tr>
+              <tr><td>스키마</td><td>데이터베이스 안에서 테이블을 묶는 이름 공간</td></tr>
+              <tr><td>메타데이터</td><td>데이터에 대한 데이터. 테이블과 컬럼이 무슨 뜻인지 같은 설명</td></tr>
+              <tr><td>조인</td><td>Join. 서로 다른 테이블을 공통 값으로 이어 붙이는 것</td></tr>
+              <tr><td>비정형 데이터</td><td>표로 정리되지 않은 글, 문서, 녹취록 같은 데이터</td></tr>
+              <tr><td>임베딩</td><td>글의 뜻을 숫자 묶음으로 바꾼 것. 뜻이 가까우면 숫자도 가깝다</td></tr>
+              <tr><td>벡터 인덱스</td><td>임베딩끼리 가까운 것을 빨리 찾게 해 주는 색인</td></tr>
+              <tr><td>하이브리드 쿼리</td><td>벡터 검색과 일반 조건(연도, 종류)을 한 쿼리에 섞은 것</td></tr>
+              <tr><td>정찰 쿼리</td><td>본 질문 전에 데이터가 어떻게 생겼는지 알아보려고 돌리는 작은 쿼리</td></tr>
+              <tr><td>평가 (eval)</td><td>정답을 아는 질문으로 에이전트의 답 품질을 재는 테스트 묶음</td></tr>
+              <tr><td>자율 에이전트</td><td>사람이 매번 시키지 않아도 스스로 일을 처리하는 AI</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 16 -->
+      <section id="timeline">
+        <header><span class="num">16</span><h2>영상 타임라인</h2></header>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>위치</th><th>내용</th></tr></thead>
+            <tbody>
+              <tr><td><span class="ts">00:10</span></td><td>발표자와 회사 소개: Fivetran과 dbt Labs</td></tr>
+              <tr><td><span class="ts">00:50</span></td><td>AI가 SQL과 차트를 만든다. 데이터팀의 새 일</td></tr>
+              <tr><td><span class="ts">01:10</span></td><td>"BI는 죽었다", 짧게 쓰는 대시보드</td></tr>
+              <tr><td><span class="ts">02:00</span></td><td>열린 질문에 좋은 답이 나오게 하려면</td></tr>
+              <tr><td><span class="ts">02:30</span></td><td>사례: Ramp, Stripe, DoorDash, OpenAI, Anthropic</td></tr>
+              <tr><td><span class="ts">04:10</span></td><td>공통점: BI용 스택에 AI를 연결</td></tr>
+              <tr><td><span class="ts">05:00</span></td><td>사람에게 좋은 것이 AI에게도 좋다</td></tr>
+              <tr><td><span class="ts">05:50</span></td><td>새 영역: 비정형 데이터</td></tr>
+              <tr><td><span class="ts">06:20</span></td><td>MCP 웹 방식을 쓰지 말라</td></tr>
+              <tr><td><span class="ts">07:10</span></td><td>지저분한 원천 데이터, 약한 질의 언어, 조인 불가</td></tr>
+              <tr><td><span class="ts">08:40</span></td><td>MCP가 쓸모 있는 곳</td></tr>
+              <tr><td><span class="ts">09:00</span></td><td>Fivetran 내부 구조와 자율 지원 에이전트</td></tr>
+              <tr><td><span class="ts">10:40</span></td><td>에이전트에게는 데이터베이스 지도가 필요하다</td></tr>
+              <tr><td><span class="ts">11:00</span></td><td>맥락 카탈로그는 필요 없다. agents 스키마 제안</td></tr>
+              <tr><td><span class="ts">12:20</span></td><td>에이전트와 데이터베이스의 궁합, 「메멘토」 비유</td></tr>
+              <tr><td><span class="ts">13:50</span></td><td>비정형 데이터와 내장 벡터 인덱스</td></tr>
+              <tr><td><span class="ts">14:50</span></td><td>F1 데모 소개와 데이터 출처</td></tr>
+              <tr><td><span class="ts">16:30</span></td><td>커넥터 SDK, BigQuery, dbt, 벡터화</td></tr>
+              <tr><td><span class="ts">17:50</span></td><td>Gemini 에이전트와 한 줄 시스템 프롬프트</td></tr>
+              <tr><td><span class="ts">18:20</span></td><td>평가</td></tr>
+              <tr><td><span class="ts">18:30</span></td><td>커넥터, dbt 모델, 평가 코드 훑어보기</td></tr>
+              <tr><td><span class="ts">19:40</span></td><td>하이브리드 쿼리 예: 2025년 타이어 문제</td></tr>
+              <tr><td><span class="ts">20:40</span></td><td>스키마 세 층: 소스, 정규화, 에이전트</td></tr>
+              <tr><td><span class="ts">21:30</span></td><td>제작에 든 시간: 약 5시간</td></tr>
+              <tr><td><span class="ts">21:50</span></td><td>시연 시작, 와이파이 문제</td></tr>
+              <tr><td><span class="ts">23:10</span></td><td>질문: 올해 가장 발전한 드라이버</td></tr>
+              <tr><td><span class="ts">23:50</span></td><td>에이전트가 기준을 되묻는다</td></tr>
+              <tr><td><span class="ts">24:50</span></td><td>답: Lance Stroll, 지표에 대한 농담</td></tr>
+              <tr><td><span class="ts">25:20</span></td><td>다른 질문: 어려운 코너, 잘생긴 드라이버</td></tr>
+              <tr><td><span class="ts">26:00</span></td><td>결론: 맥락은 데이터팀이 맡는다</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+    </div>
+
+    <footer class="end">
+      <span>같은 폴더의 다른 노트는 ai-engineer-digest/notes 에 있다.</span>
+    </footer>
+  </main>
+</div>
+
+<script>
+// Remember checklist state per viewer; page works without storage.
+document.querySelectorAll('.checklist input[type="checkbox"]').forEach(box => {
+  const key = 'jluFLznjXSo:' + box.id;
+  try { box.checked = localStorage.getItem(key) === '1'; } catch (e) {}
+  box.addEventListener('change', () => {
+    try { localStorage.setItem(key, box.checked ? '1' : '0'); } catch (e) {}
+  });
+});
+</script>
+</body>
+</html>
