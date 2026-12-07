@@ -1,0 +1,808 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>코딩 에이전트 추론 최적화</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: one reading column (~68ch); on wide screens a sticky contents rail sits to its left */
+:root {
+  --bg: #F4F6F7;
+  --surface: #FFFFFF;
+  --ink: #17212B;
+  --muted: #586571;
+  --line: #D9E0E4;
+  --accent: #0B6B76;
+  --accent-soft: #DFEFF0;
+  --code-bg: #ECF0F2;
+  --bar-context: #A9B5BD;
+  --crit: #AF241C; --crit-bg: #FADFDC;
+  --font-display: "Gowun Batang", "AppleMyungjo", "Nanum Myeongjo", serif;
+  --font-body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --step--1: 0.875rem;
+  --step-0: 1rem;
+  --step-1: 1.2rem;
+  --step-2: 1.5rem;
+  --step-3: 2.1rem;
+  --radius: 8px;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0F151A; --surface: #161F26; --ink: #E3E9ED; --muted: #98A6B0; --line: #2A3640;
+    --accent: #5CC2CC; --accent-soft: #143238; --code-bg: #1B262E;
+    --bar-context: #4E5D68;
+    --crit: #FF8B82; --crit-bg: #3F1F1D;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0F151A; --surface: #161F26; --ink: #E3E9ED; --muted: #98A6B0; --line: #2A3640;
+  --accent: #5CC2CC; --accent-soft: #143238; --code-bg: #1B262E;
+  --bar-context: #4E5D68;
+  --crit: #FF8B82; --crit-bg: #3F1F1D;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: var(--step-0);
+  line-height: 1.75;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+.page {
+  max-width: 72rem;
+  margin: 0 auto;
+  padding-inline: 16px;
+  padding-block: 40px 80px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 40px;
+}
+@media (min-width: 1080px) {
+  .page { grid-template-columns: 220px minmax(0, 46rem); justify-content: center; gap: 56px; }
+}
+
+/* ---------- contents rail ---------- */
+.toc { font-size: var(--step--1); }
+.toc h2 {
+  font-family: var(--font-body); font-size: 0.75rem; font-weight: 600;
+  letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin: 0 0 8px;
+}
+.toc ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; counter-reset: toc; }
+.toc li { counter-increment: toc; }
+.toc a {
+  display: grid; grid-template-columns: 2ch 1fr; gap: 8px;
+  padding: 4px 8px; border-radius: 6px; color: var(--ink); text-decoration: none;
+}
+.toc a::before { content: counter(toc); color: var(--muted); font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.toc a:hover { background: var(--accent-soft); }
+.toc a:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+@media (min-width: 1080px) {
+  .toc { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 24px); align-self: start; max-height: calc(100vh - 48px); overflow-y: auto; }
+}
+@media (max-width: 1079px) {
+  .toc { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); padding: 16px; }
+  .toc ol { grid-template-columns: repeat(auto-fill, minmax(min(12rem, 100%), 1fr)); }
+}
+
+/* ---------- type ---------- */
+main { min-width: 0; }
+h1, h2, h3 { font-family: var(--font-display); font-weight: 700; line-height: 1.35; text-wrap: balance; margin: 0; }
+h1 { font-size: var(--step-3); letter-spacing: -0.01em; }
+h2 { font-size: var(--step-2); }
+h3 { font-size: var(--step-1); }
+p { margin: 0; max-width: 68ch; }
+a { color: var(--accent); text-underline-offset: 3px; }
+a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 2px; }
+strong { font-weight: 600; }
+code {
+  font-family: var(--font-mono); font-size: 0.9em;
+  background: var(--code-bg); padding: 1px 5px; border-radius: 4px;
+}
+.eyebrow { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.ts {
+  font-family: var(--font-mono); font-size: 0.8rem; font-weight: 500; color: var(--accent);
+  background: var(--accent-soft); padding: 1px 6px; border-radius: 4px; white-space: nowrap;
+  vertical-align: middle; font-variant-numeric: tabular-nums;
+}
+.en { font-family: var(--font-mono); font-size: max(0.82em, 12px); color: var(--muted); }
+.muted { color: var(--muted); }
+.note { font-size: var(--step--1); color: var(--muted); }
+
+/* ---------- sections ---------- */
+.flow { display: grid; gap: 16px; }
+section { display: grid; gap: 16px; padding-top: 40px; scroll-margin-top: 16px; }
+section + section { border-top: 1px solid var(--line); }
+section > header { display: grid; gap: 6px; }
+section > header .num { font-family: var(--font-mono); font-size: var(--step--1); color: var(--muted); }
+ul.plain, ol.plain { margin: 0; padding-left: 1.3em; display: grid; gap: 6px; max-width: 68ch; }
+
+/* ---------- hero ---------- */
+.hero { display: grid; gap: 16px; padding-bottom: 8px; }
+.hero .lead { font-size: var(--step-1); line-height: 1.6; }
+.source { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: var(--step--1); color: var(--muted); }
+
+.summary {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 20px; display: grid; gap: 12px;
+}
+.summary ol { margin: 0; padding-left: 1.3em; display: grid; gap: 8px; }
+
+/* ---------- bar charts ---------- */
+figure { margin: 0; }
+.chart {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 16px 20px; display: grid; gap: 14px; min-width: 0;
+}
+.chart .chart-title { font-weight: 600; font-size: var(--step--1); }
+.chart .rows { display: grid; gap: 12px; }
+.chart .row { display: grid; gap: 4px; }
+.chart .row-head { display: flex; justify-content: space-between; gap: 12px; font-size: var(--step--1); }
+.chart .row-head .val { font-family: var(--font-mono); font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.chart .track { position: relative; height: 14px; }
+.chart .fill {
+  position: absolute; left: 0; top: 0; bottom: 0; border-radius: 0 4px 4px 0;
+  background: var(--bar-context);
+}
+.chart .fill.key { background: var(--accent); }
+.chart .fill:hover { filter: brightness(1.08); }
+.chart .baseline {
+  position: absolute; top: -4px; bottom: -4px; width: 0; border-left: 2px dashed var(--muted);
+}
+.chart .axis { display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); border-top: 1px solid var(--line); padding-top: 4px; }
+.chart .caption { font-size: 0.8rem; color: var(--muted); }
+
+/* ---------- cards ---------- */
+.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr)); gap: 12px; }
+.card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 16px; display: grid; gap: 8px; align-content: start; min-width: 0;
+}
+.card .tag { font-family: var(--font-mono); font-weight: 500; font-size: var(--step--1); color: var(--muted); }
+.card ul { margin: 0; padding-left: 1.2em; display: grid; gap: 4px; }
+.card .verdict { font-size: var(--step--1); border-top: 1px solid var(--line); padding-top: 8px; }
+.card .verdict b { color: var(--accent); font-weight: 600; }
+
+/* ---------- tables ---------- */
+.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: var(--step--1); line-height: 1.6; }
+th, td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+tr:last-child td { border-bottom: 0; }
+th { font-weight: 600; color: var(--muted); background: var(--code-bg); white-space: nowrap; }
+td:first-child { font-weight: 600; }
+
+/* ---------- callouts ---------- */
+.callout {
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); background: var(--accent-soft);
+  padding: 12px 16px; border-radius: var(--radius); display: grid; gap: 6px; max-width: 68ch;
+}
+.callout.warn { border-color: color-mix(in srgb, var(--crit) 35%, transparent); background: var(--crit-bg); }
+.callout .title { font-weight: 600; }
+
+/* ---------- shift diagram ---------- */
+.shift { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 12px; align-items: stretch; }
+.shift > div { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; display: grid; gap: 6px; align-content: start; min-width: 0; }
+.shift > div.to { border-color: var(--accent); }
+.shift .arrow { align-self: center; color: var(--muted); font-size: 1.4rem; }
+.shift .tag { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); letter-spacing: 0.04em; }
+.shift .to .tag { color: var(--accent); }
+@media (max-width: 560px) {
+  .shift { grid-template-columns: minmax(0, 1fr); }
+  .shift .arrow { justify-self: center; transform: rotate(90deg); }
+}
+
+/* ---------- quote ---------- */
+blockquote {
+  margin: 0; padding: 4px 0 4px 20px; border-left: 1px solid var(--line); max-width: 68ch;
+  font-family: var(--font-display); font-size: var(--step-1); line-height: 1.6;
+}
+blockquote cite { display: block; margin-top: 6px; font-family: var(--font-body); font-size: var(--step--1); font-style: normal; color: var(--muted); }
+
+/* ---------- quiz ---------- */
+.quiz { display: grid; gap: 8px; }
+details { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+summary { cursor: pointer; padding: 12px 16px; font-weight: 500; list-style: none; display: grid; grid-template-columns: 2.5rem minmax(0, 1fr); gap: 4px; }
+summary::-webkit-details-marker { display: none; }
+summary .qn { font-family: var(--font-mono); color: var(--accent); }
+summary:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: var(--radius); }
+details[open] summary { border-bottom: 1px solid var(--line); }
+details .answer { padding: 12px 16px 14px calc(16px + 2.5rem + 4px); }
+@media (max-width: 480px) { details .answer { padding-left: 16px; } }
+
+/* ---------- checklist ---------- */
+.checklist { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.checklist label { display: grid; grid-template-columns: 1.25rem minmax(0, 1fr); gap: 10px; align-items: start; padding: 10px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); cursor: pointer; }
+.checklist input { margin: 5px 0 0; accent-color: var(--accent); width: 1rem; height: 1rem; }
+.checklist input:checked + span { color: var(--muted); text-decoration: line-through; }
+.checklist .how { display: block; font-size: var(--step--1); color: var(--muted); text-decoration: none; }
+
+footer.end { padding-top: 40px; border-top: 1px solid var(--line); margin-top: 40px; display: grid; gap: 8px; font-size: var(--step--1); color: var(--muted); }
+</style>
+</head>
+<body>
+<nav style="max-width:72rem;margin:0 auto;padding:16px 16px 0;font-size:0.9375rem"><a href="../index.html">전체 노트 목록</a></nav>
+<div class="page">
+
+  <nav class="toc" aria-label="목차">
+    <h2>목차</h2>
+    <ol>
+      <li><a href="#changes">4개월이면 바뀌는 추론 기술</a></li>
+      <li><a href="#routing">최적화 전에 모델부터 고른다</a></li>
+      <li><a href="#data">라우터 학습 데이터와 노이즈</a></li>
+      <li><a href="#signals">무엇을 보고 고르나</a></li>
+      <li><a href="#result">라우터의 손익</a></li>
+      <li><a href="#affinity">서브에이전트와 KV 캐시</a></li>
+      <li><a href="#speculation">추측 디코딩</a></li>
+      <li><a href="#kernels">커널만 빨라지는 함정</a></li>
+      <li><a href="#framework">두 층을 함께 보는 커널 에이전트</a></li>
+      <li><a href="#overhead">오버헤드를 줄이는 세 기법</a></li>
+      <li><a href="#image">이미지 생성 모델에 적용</a></li>
+      <li><a href="#conclusion">결론: 하나만 보지 않는다</a></li>
+      <li><a href="#recap">핵심 정리</a></li>
+      <li><a href="#quiz">점검 퀴즈</a></li>
+      <li><a href="#apply">내 팀에 적용하기</a></li>
+      <li><a href="#glossary">용어 정리</a></li>
+      <li><a href="#timeline">영상 타임라인</a></li>
+    </ol>
+  </nav>
+
+  <main>
+    <header class="hero">
+      <span class="eyebrow">학습 노트 · AI Engineer 발표 · 2026-12-06 · 25분 · 영어 발표 한글 정리</span>
+      <h1>코딩 에이전트의 추론 비용은 어디서 줄이나</h1>
+      <p class="lead">커널 하나를 빠르게 만들기 전에, 아낄 폭이 더 큰 곳부터 본다. 작업마다 맞는 모델을 고르는 라우터, 서브에이전트의 캐시 재사용, 시스템 전체의 병목을 겨냥하는 커널 에이전트를 차례로 다룬다. 결론은 한 부분이 아니라 전체를 함께 최적화하라는 것이다.</p>
+      <div class="source">
+        <span>원본 영상: <a href="https://www.youtube.com/watch?v=u-Gy1PQ4dYw" target="_blank" rel="noopener">Inference Engineering for Coding Agents</a></span>
+        <span>발표: Philip Kiely (Baseten, 추론 분야 담당)</span>
+      </div>
+      <p class="note">영어 발표의 자동 자막을 바탕으로 한글로 정리했다. 수치는 모두 발표자가 인용한 것이고 원 출처를 따로 확인하지는 않았다. 자막에서 이름이 뭉개진 곳은 확실한 것만 알려진 이름으로 바로잡고, 확실하지 않은 것에는 (추정)을 붙였다. <span class="ts">mm:ss</span>는 영상 위치다.</p>
+    </header>
+
+    <div class="summary" style="margin-top:24px">
+      <span class="eyebrow">3분 요약</span>
+      <ol>
+        <li>추론 기술은 몇 달 만에 바뀐다. 4개월 전에 소개한 기법 중 일부는 <strong>벌써 밀려났다.</strong></li>
+        <li>추론을 최적화하기 전에 <strong>작업마다 맞는 모델을 고르는 라우터</strong>부터 둔다. 추론에서 5%를 깎는 것보다 모델 선택에서 50%를 아끼는 게 먼저다.</li>
+        <li>라우터는 <strong>성공 확률에서 비용 벌점을 뺀 점수</strong>로 고른다. 비용은 토큰 단가가 아니라 <strong>작업 하나를 끝내는 데 드는 돈</strong>이다.</li>
+        <li>과제를 여러 번 돌려 노이즈를 줄이고, 임베딩·과제 종류·작은 모델의 내부 상태를 합쳐 고른다. 결과는 <strong>비용 72% 감소, 품질 1점 미만 하락, 지연 P95 429ms 이하.</strong></li>
+        <li>서브에이전트를 <strong>짧게 쓸 때는 압축하지 말고 같은 세션 ID</strong>로 캐시를 재사용한다. 오래 돌릴 때만 압축해서 새 세션으로 연다. 압축은 모델에게 맡긴다.</li>
+        <li>코딩용 추측 디코딩은 <strong>코드 데이터로 학습한 초안 모델</strong>을 쓴다. 코드 완성과 수정은 n-gram만으로도 될 수 있다.</li>
+        <li><strong>커널 하나를 빠르게 해도 모델은 안 빨라질 수 있다.</strong> 전체를 프로파일링해 병목을 찾고, 커널 융합·PDL·호스트 루프 줄이기로 오버헤드를 줄인다.</li>
+      </ol>
+    </div>
+
+    <div class="flow">
+
+      <!-- 1 -->
+      <section id="changes">
+        <header><span class="num">01</span><h2>4개월이면 바뀌는 추론 기술 <span class="ts">00:00</span></h2></header>
+        <p>발표자는 Baseten에서 추론 <span class="en">inference</span>을 맡고 있다. 추론은 학습이 끝난 모델로 실제 응답을 만들어 내는 일이다. 요즘은 에이전트 일도 많이 한다.</p>
+        <p>발표자는 올해 여름 AI Engineer World's Fair에서 "추론 엔지니어링의 새 소식"이라는 발표를 했다. 4개월 뒤 그때 목록을 다시 보니 이미 많이 바뀌어 있었다.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>4개월 전 주제</th><th>무엇인가</th><th>지금 (발표자 평가)</th></tr></thead>
+            <tbody>
+              <tr><td>TurboQuant</td><td>양자화 기법. 숫자 정밀도를 낮춰 모델을 가볍게 한다</td><td>이제 별로 안 쓴다</td></tr>
+              <tr><td>KV 압축</td><td>KV 캐시를 줄이는 기법</td><td>여전히 쓴다</td></tr>
+              <tr><td>DFlash</td><td>추측 디코딩 기법</td><td>DSpark(추정)로 거의 바로 대체됐다. 07에서 다시 다룬다</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>이번 발표는 코딩 에이전트에 특히 맞는 주제 네 가지를 다룬다. <span class="ts">01:30</span></p>
+        <ol class="plain">
+          <li><strong>요청 라우팅</strong>: 작업마다 어느 모델로 보낼지 정한다</li>
+          <li><strong>추측 디코딩</strong>: DSpark(추정) 소식</li>
+          <li><strong>KV 캐시 관리</strong>: 서브에이전트의 세션 친화성</li>
+          <li><strong>추론을 위한 에이전트</strong>: 에이전트로 커널을 최적화하고, 그것만으로는 부족한 이유</li>
+        </ol>
+        <div class="callout">
+          <span class="title">왜 라우팅부터 다루나</span>
+          <span>라우팅은 엄밀히 말하면 추론 문제가 아니다. 그래도 맨 앞에 둔다. 추론에서 5%를 아끼려고 애쓰는 동안 다른 층에서 50%를 아낄 수 있다면 순서가 틀린 것이다.</span>
+        </div>
+      </section>
+
+      <!-- 2 -->
+      <section id="routing">
+        <header><span class="num">02</span><h2>최적화 전에 모델부터 고른다 <span class="ts">02:20</span></h2></header>
+        <p>어려운 추론 최적화에 시간을 쓰기 전에, 그 일에 맞는 모델을 쓰고 있는지 확인한다. 작업마다 가장 싸고, 가장 빠르고, 가장 똑똑한 것 사이의 균형점이 다르다. 이 균형점을 찾아 요청을 보낼 모델을 정하는 것이 <strong>라우터</strong> <span class="en">router</span>다.</p>
+        <p>모델은 아주 많다. Hugging Face에만 약 300만 개가 있고, 여기에 프런티어 모델이 더해진다. 수십 개 모델과 수십 개 용도로 이루어진 파레토 프런티어 <span class="en">Pareto frontier</span> 전체에서 고르는 라우터를 생각하면 막막해진다.</p>
+        <p>현실의 답은 "그렇게 하지 않는다"이다. <span class="ts">03:20</span> 대부분의 코딩 에이전트 라우터는 모델 2개, 가끔 3개 사이에서 고른다.</p>
+        <ul class="plain">
+          <li><strong>프런티어 모델</strong>: 가장 똑똑하고 비싸다</li>
+          <li><strong>플래시 모델</strong>: 작고 빠르고 싸다</li>
+          <li><strong>중간 모델</strong>: 있을 때도 있다</li>
+        </ul>
+        <p>Claude Code와 Codex도 모델 2~3개 중에서 고른다. 여러 오픈소스 하네스도 마찬가지다. 라우터는 입력을 받아, 어떤 기준에 따라 보낼 모델을 정하고, 그 모델에 보낸다.</p>
+
+        <h3>작업 난이도는 미리 알기 어렵다 <span class="ts">04:00</span></h3>
+        <p>발표자가 청중에게 물었다. 작업 시간을 정확히 예측한 적이 있나? "두 시간 걸리겠다" 했는데 정말 두 시간 걸린 적 말이다. 손을 든 사람은 없었다. 발표자도 없다고 했다.</p>
+        <p>시작하기 전에 일이 얼마나 어려울지 아는 것은 사람에게도 어렵다. <strong>언어 모델에게도 어렵다.</strong> 라우터는 바로 이 일을 해야 한다.</p>
+
+        <h3>두 모델 사이의 선택 <span class="ts">04:40</span></h3>
+        <div class="pair">
+          <div class="card">
+            <span class="tag">Opus 5.5</span>
+            <p>매우 똑똑하다. 꽤 비싸다.</p>
+          </div>
+          <div class="card">
+            <span class="tag">GLM-5.3 Flash (추정)</span>
+            <p>어떤 일은 잘한다. 훨씬 싸고 훨씬 빠르다.</p>
+          </div>
+        </div>
+        <p>"이 웹페이지 만들어 줘", "이 앱 만들어 줘" 같은 요청만 보고, 어느 모델이 감당할 수 있을지 정해야 한다.</p>
+        <div class="callout">
+          <span class="title">라우팅 점수 <span class="ts">05:20</span></span>
+          <span><code>점수 = 성공 확률 − 비용 벌점</code></span>
+          <span>가장 단순하게 말하면 "GLM이 해낼 수 있으면 GLM으로, 아니면 Opus로"다. 싸고 빠른 쪽을 먼저 보되, 실패할 것 같으면 비싼 쪽으로 보낸다.</span>
+        </div>
+        <p>여기서 비용은 100만 토큰당 가격이 아니다. <strong>작업 하나를 끝내는 데 드는 비용</strong>이다. 어떤 모델이 토큰을 10배 쓰는데 토큰 단가가 10분의 1이라면, 작업당 비용은 같다.</p>
+      </section>
+
+      <!-- 3 -->
+      <section id="data">
+        <header><span class="num">03</span><h2>라우터 학습 데이터와 노이즈 <span class="ts">05:50</span></h2></header>
+        <p>라우터를 학습시키려면 코딩 과제를 푼 트레이스 <span class="en">trace</span>가 많이 필요하다. 트레이스는 에이전트가 과제를 푸는 동안 한 일을 기록한 것이다.</p>
+        <p>자기 코딩 에이전트의 트레이스를 모아 둔 팀이라면, 그것으로 학습한 라우터가 자기 일에 더 잘 맞는다. 발표자 팀은 공개 벤치마크 데이터를 썼다. 데이터의 90% 이상이 SWE-bench 같은 소프트웨어 엔지니어링 벤치마크에서 나왔다.</p>
+        <p>그냥 쓰지 않고 데이터를 정리했다.</p>
+        <ul class="plain">
+          <li>채점기 오류를 고쳤다</li>
+          <li>망가진 과제 환경을 고쳤다</li>
+          <li>부정행위를 막는 장치를 넣었다</li>
+          <li>학습 분포 안에 들어 있던 것으로 보이는 과제를 뺐다</li>
+        </ul>
+        <p>공개 벤치마크를 고른 이유는 두 가지다. 모델끼리 비교할 표준 기반이 필요했다. 그리고 데이터 품질을 스스로 보증할 장치를 넣을 수 있었다.</p>
+
+        <h3>두 종류의 노이즈 <span class="ts">07:20</span></h3>
+        <p>한 번씩만 돌리면 결과에 노이즈가 많다. 노이즈는 라우터 품질을 실제로 떨어뜨린다.</p>
+        <div class="pair">
+          <div class="card">
+            <span class="tag">라벨 노이즈 · label noise</span>
+            <p>같은 모델이 같은 과제를 한 번은 통과하고 한 번은 실패한다.</p>
+            <p class="verdict">pass@k와 pass^k가 다른 이유가 이것이다. 용어 정리 참고.</p>
+          </div>
+          <div class="card">
+            <span class="tag">선택 노이즈 · selection noise</span>
+            <p>랜덤 라우터가 우연히 GLM에 보냈는데 성공하는 경우다.</p>
+            <p class="verdict">랜덤 라우터가 실제보다 <b>좋아 보이게</b> 된다.</p>
+          </div>
+        </div>
+        <p>그래서 과제마다 <strong>Opus로 4번, GLM으로 8번</strong> 돌렸다. <span class="ts">08:00</span> 한 번씩 돌릴 때보다 신호 대 잡음비가 크게 올랐다. 이후 결과는 모두 여러 실행의 평균이다. 토큰은 훨씬 많이 들었다. 발표자는 "토큰은 우리가 넉넉히 가진 것"이라며 그만한 값이 있다고 했다.</p>
+
+        <h3>넘어야 할 기준: 랜덤 라우터 <span class="ts">08:30</span></h3>
+        <p>랜덤 라우터는 요청이 오면 동전을 던진다. 앞면이면 Opus, 뒷면이면 GLM으로 보낸다.</p>
+        <p>라우터가 쓸모 있는 신호를 배웠다고 말하려면, <strong>랜덤 라우터를 통계적으로 유의하게 이겨야</strong> 한다. 찾아야 할 신호는 과제의 난이도, 그리고 과제의 비용이다.</p>
+      </section>
+
+      <!-- 4 -->
+      <section id="signals">
+        <header><span class="num">04</span><h2>무엇을 보고 고르나 <span class="ts">09:20</span></h2></header>
+        <p>첫 번째 후보는 의미 임베딩 <span class="en">semantic embedding</span>이다. 과제 지시문을 숫자 벡터로 바꾸고, 모델별로 성공 확률과 예상 비용을 예측하는 헤드를 따로 붙인다. Qwen3 Embedding이나 EmbeddingGemma에서 시작하면 모델을 처음부터 학습하지 않아도 과제의 의미를 잡을 수 있다.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>비교한 설정</th><th>결과</th></tr></thead>
+            <tbody>
+              <tr><td>성공 우위만 예측</td><td>둘을 함께 볼 때보다 못했다</td></tr>
+              <tr><td>비용 우위만 예측</td><td>둘을 함께 볼 때보다 못했다</td></tr>
+              <tr><td>성공과 비용을 서로 비교</td><td><strong>가장 좋았다.</strong> 성공 예측과 비용 예측을 함께 두고 그 비율로 라우팅한다</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>실제로 이득을 만든 특징 <span class="ts">10:10</span></h3>
+        <p>임베딩 모델은 숫자를 수백~수천 개 내놓는다. 그 숫자가 모두 라우터가 따라야 할 신호는 아니다. 어떤 특징이 이득을 만드는지 따져 보니, <strong>과제 종류</strong>가 쓸 만한 라우팅 기준으로 드러났다.</p>
+
+        <h3>작은 모델의 머릿속을 본다 <span class="ts">10:50</span></h3>
+        <p>또 하나의 신호는 모델의 내부 상태다. Opus 5.5는 가중치가 공개되지 않아 이렇게 할 수 없다. GLM은 할 수 있다.</p>
+        <ol class="plain">
+          <li>GLM에 과제를 읽히되, 응답은 만들지 않는다</li>
+          <li>그때의 중간 활성값 <span class="en">intermediate activations</span>을 잡는다</li>
+          <li>그 위에 예측 헤드를 붙여, 이어질 응답이 몇 단계일지 추정한다</li>
+        </ol>
+        <p>이것이 <strong>아주 강한 신호</strong>였다. 모델 내부가 과제를 읽으며 "열심히 일하는" 상태라면, 그 과제는 어렵다는 뜻이다.</p>
+
+        <h3>모두 합친다 <span class="ts">11:20</span></h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>신호</th><th>무엇을 보나</th></tr></thead>
+            <tbody>
+              <tr><td>구조화된 과제 속성</td><td>과제 종류 같은 정리된 정보</td></tr>
+              <tr><td>성공·비용 예측</td><td>임베딩으로 예측한 모델별 성공 확률과 예상 비용</td></tr>
+              <tr><td>내부 활성값</td><td>작은 모델이 과제를 읽을 때의 내부 상태로 예측한 응답 단계 수</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>이 신호를 합치면 <strong>파레토 최적</strong> 라우터가 된다. 같은 비용에서 품질을 더 올릴 수 없고, 같은 품질에서 비용을 더 줄일 수 없는 지점에 있다는 뜻이다.</p>
+      </section>
+
+      <!-- 5 -->
+      <section id="result">
+        <header><span class="num">05</span><h2>라우터의 손익 <span class="ts">11:40</span></h2></header>
+        <p>발표자는 결과 그래프에 단서를 먼저 붙였다. 이 그래프는 발표자 팀의 벤치마크에서 잰 것이다. 다른 라우터는 다른 벤치마크나 다른 목적으로 학습됐을 수 있다. 핵심은 "이 라우터가 세계 최고다"가 아니다. <strong>두 모델 사이에 라우터를 만드는 과정</strong>이다. 어떤 신호를 모으고, 품질을 어떻게 검증하는지가 각자의 모델 조합에 옮겨 쓸 부분이다.</p>
+        <p>라우터 자체도 지연과 비용을 더한다. 얻는 이득이 그보다 커야 한다. <span class="ts">12:30</span></p>
+        <ul class="plain">
+          <li><strong>지연</strong>: 라우팅 모델의 end-to-end 지연은 P95 기준으로 429ms를 넘지 않았다</li>
+          <li><strong>비용</strong>: 72% 줄었다 <span class="ts">13:00</span></li>
+          <li><strong>품질</strong>: 출력 품질 점수가 1점 미만 내려갔다</li>
+        </ul>
+
+        <figure class="chart" aria-label="작업당 비용 비교: 항상 Opus 5.5로 보낼 때 100, 라우터를 쓸 때 28">
+          <span class="chart-title">작업당 비용 (항상 Opus 5.5로 보낼 때 = 100)</span>
+          <div class="rows">
+            <div class="row">
+              <div class="row-head"><span>항상 Opus 5.5</span><span class="val">100</span></div>
+              <div class="track"><div class="fill" style="width:100%" title="항상 Opus 5.5: 100"></div></div>
+            </div>
+            <div class="row">
+              <div class="row-head"><span>라우터 사용</span><span class="val">28 · −72%</span></div>
+              <div class="track"><div class="fill key" style="width:28%" title="라우터 사용: 28 (−72%)"></div></div>
+            </div>
+          </div>
+          <div class="axis"><span>0</span><span>50</span><span>100</span></div>
+          <span class="caption">품질 점수 하락은 1점 미만이었다. 발표자는 무엇과 비교한 72%인지 말하지 않았다. "항상 Opus로 보내기"를 기준으로 둔 것은 발표 맥락에서 추론한 것이다.</span>
+        </figure>
+        <p>발표자의 평가는 "0.5초도 안 되는 지연을 내고 이 결과를 얻으면 충분히 남는 장사"다.</p>
+        <p class="note">발표자의 회사 Baseten은 추론 서비스를 판다. 이 결과는 발표자 팀이 직접 만든 라우터를 자기 벤치마크로 잰 것이다. 그 점을 감안해 읽자.</p>
+
+        <h3>실제 환경에서 달라지는 것 <span class="ts">13:10</span></h3>
+        <p>벤치마크와 실제 사용은 다르다.</p>
+        <ul class="plain">
+          <li><strong>프롬프트가 덜 깔끔하다.</strong> 실제 요청은 벤치마크 과제처럼 잘 쓰여 있지 않다. "이거 고쳐 줘" 한 줄은 라우터에게 강한 신호가 못 된다.</li>
+          <li><strong>작업은 멀티턴이다.</strong> 복잡한 구현을 맡긴 뒤 "아, 그리고 div 가운데 정렬해 줘"라고 덧붙일 수 있다. 쉬운 요청이지만 싼 모델로 보내지 않는 게 나을 수 있다. 비싼 모델 쪽에 KV 캐시와 맥락이 이미 올라가 있기 때문이다.</li>
+        </ul>
+        <p>두 번째 문제가 다음 주제인 KV 캐시를 고려한 라우팅으로 이어진다.</p>
+      </section>
+
+      <!-- 6 -->
+      <section id="affinity">
+        <header><span class="num">06</span><h2>서브에이전트와 KV 캐시 <span class="ts">14:20</span></h2></header>
+        <p>프리픽스 캐싱 <span class="en">prefix caching</span>은 요청의 앞부분이 최근 요청과 같을 때, 그 부분의 계산 결과(KV 캐시)를 다시 쓰는 것이다. 코딩 에이전트는 요청을 반복해서 보내고, 요청마다 앞부분이 길게 겹친다. 캐시를 잘 맞추면 크게 아낀다.</p>
+        <p>클라이언트에는 보통 세션 ID를 적는 헤더가 있다. Chat Completions든 다른 클라이언트든 비슷하다. 세션 ID를 보내면 추론 제공자는 이 요청이 진행 중인 코딩 세션의 일부라는 걸 안다. 그러면 최근 캐시와 아주 긴 앞부분이 겹칠 거라고 예상하고 처리할 수 있다. 이렇게 같은 세션을 같은 캐시로 묶는 것이 <strong>세션 친화성</strong> <span class="en">session affinity</span>이다.</p>
+        <p class="note">세션 ID를 꼭 넣어 달라는 말은 추론 서비스를 파는 쪽의 부탁이다. 캐시가 잘 맞으면 제공자의 계산이 준다. 캐시된 입력을 더 싸게 받는 요금제라면 사용자 비용도 준다.</p>
+        <div class="callout">
+          <span class="title">핵심 질문</span>
+          <span>서브에이전트를 띄울 때 메인과 <strong>같은 세션 ID</strong>를 쓸까, <strong>새 세션 ID</strong>를 발급할까? 답은 서브에이전트에 넘길 맥락을 얼마나 압축하느냐에 달려 있다.</span>
+        </div>
+
+        <h3>압축은 모델에게 맡긴다 <span class="ts">15:40</span></h3>
+        <p>압축 <span class="en">compaction</span>은 에이전트가 쌓은 맥락을 짧게 줄이는 일이다. 발표자는 여기서 공지 하나를 했다. 규칙 기반 방식이나 하네스가 압축을 하게 두는 팀에게 하는 말이다.</p>
+        <blockquote>그만 좀 하세요. 이제 모델이 압축을 정말 잘합니다. 요약은 모델에게 맡기세요.<cite>Baseten 연구 책임자 Charlie의 말을 발표자가 전함</cite></blockquote>
+        <p>모델이 스스로 요약하는 일은 이미 강화학습 <span class="en">RL</span> 환경에 들어 있다. 모델은 그렇게 학습됐다. 그래서 압축 비용은 이제 모델에 프롬프트 하나를 보내는 비용이다.</p>
+
+        <h3>압축할까, 같은 세션을 쓸까 <span class="ts">16:30</span></h3>
+        <p>따질 것은 하나다. 서브에이전트가 짧아진 맥락으로 여러 턴을 돌며 <strong>압축 비용을 되찾을 수 있나.</strong> 답은 쓰는 모델, 압축 정도, 캐시된 입력과 일반 입력의 가격 비율에 따라 크게 달라진다.</p>
+        <div class="pair">
+          <div class="card">
+            <span class="tag">여러 턴을 돌 서브에이전트</span>
+            <p><strong>압축하고 새 세션 ID로 연다.</strong></p>
+            <p class="verdict">처음 한 번은 캐시 없이 다시 계산해야 한다. 대신 짧아진 맥락으로 여러 턴을 돌며 <b>시간이 갈수록 돈을 아낀다.</b></p>
+          </div>
+          <div class="card">
+            <span class="tag">한 턴이나 짧게 끝날 서브에이전트</span>
+            <p><strong>압축하지 않고 같은 세션 ID를 쓴다.</strong></p>
+            <p class="verdict">짧은 곁가지 프롬프트를 돌리고 메인 에이전트로 돌아간다. 메인의 캐시를 <b>그대로 재사용한다.</b></p>
+          </div>
+        </div>
+
+        <p><strong>예시</strong>: 발표에 나온 숫자가 아니다. 손익분기가 어떻게 생기는지 보이려고 만든 계산이다.</p>
+        <p class="note">가정: 메인 맥락 10만 토큰(이미 캐시에 있음). 압축하면 1만 토큰. 캐시된 입력은 일반 입력 가격의 10%. 압축 작업(맥락 읽기와 요약 쓰기)은 일반 입력 5만 토큰어치로 친다. 비용 단위는 일반 입력 1천 토큰 = 1. 서브에이전트가 매 턴 새로 붙이는 토큰은 두 방식에서 같으므로 뺐다.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>서브에이전트 턴 수</th><th>같은 세션 · 압축 없음 (매 턴 10)</th><th>새 세션 · 압축 (59 + 턴 수)</th><th>더 싼 쪽</th></tr></thead>
+            <tbody>
+              <tr><td>1</td><td>10</td><td>60</td><td>같은 세션</td></tr>
+              <tr><td>3</td><td>30</td><td>62</td><td>같은 세션</td></tr>
+              <tr><td>5</td><td>50</td><td>64</td><td>같은 세션</td></tr>
+              <tr><td>7</td><td>70</td><td>66</td><td>압축</td></tr>
+              <tr><td>10</td><td>100</td><td>69</td><td>압축</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="note">새 세션 쪽은 압축 50 + 첫 턴 1만 토큰을 캐시 없이 읽기 10 + 이후 턴마다 1만 토큰을 캐시로 읽기 1이다. 이 가정에서는 약 7턴부터 압축이 싸다. 가격 비율이나 압축 정도를 바꾸면 손익분기도 바뀐다.</p>
+      </section>
+
+      <!-- 7 -->
+      <section id="speculation">
+        <header><span class="num">07</span><h2>추측 디코딩 <span class="ts">17:20</span></h2></header>
+        <p>추측 디코딩 <span class="en">speculative decoding</span>은 작은 초안 모델이 다음 토큰 여러 개를 먼저 내놓고, 큰 모델이 이를 한 번에 검사해 맞는 만큼 받아들이는 방법이다. 받아들여지는 비율, 즉 채택률 <span class="en">acceptance rate</span>이 높을수록 빨라진다.</p>
+        <div class="callout">
+          <span class="title">4개월 사이의 변화 <span class="ts">00:50</span></span>
+          <span>DFlash는 DSpark(추정)로 거의 바로 대체됐다. 발표자 설명으로는 DSpark는 마르코프 헤드를 하나 더 붙여, 초안 토큰들이 앞뒤로 의미 있게 이어지는 사슬이 되게 한다. 그래서 채택률이 높다.</span>
+        </div>
+        <p>발표자는 시간 때문에 이 부분을 거의 건너뛰고 두 가지만 말했다.</p>
+        <ol class="plain">
+          <li><strong>DSpark는 좋다.</strong> 코딩 에이전트용이라면 초안 모델의 학습 데이터를 그 도메인으로 좁힌다.</li>
+          <li><strong>코드 완성이나 코드 수정에는 초안 모델이 필요 없을 수도 있다.</strong> n-gram으로 충분할 수 있다.</li>
+        </ol>
+        <p class="note">발표자가 n-gram이 통하는 이유를 말하지는 않았다. 코드 수정 결과는 원래 코드와 겹치는 부분이 많다. 그래서 이미 있는 글에서 다음 토큰을 찾아 쓰는 방식도 잘 맞는 것으로 보인다. 이 부분은 정리자의 추론이다.</p>
+      </section>
+
+      <!-- 8 -->
+      <section id="kernels">
+        <header><span class="num">08</span><h2>커널만 빨라지는 함정 <span class="ts">17:50</span></h2></header>
+        <p>남은 시간에 발표자가 가장 하고 싶었던 이야기는 에이전트가 짠 커널을 프로덕션에 쓰는 일이다. 커널 <span class="en">kernel</span>은 GPU에서 도는 작은 계산 프로그램이다.</p>
+        <p>에이전트로 커널을 최적화하면 흔히 이런 그림을 본다. 행렬 곱 커널(GEMM)이 0.03ms 걸린다. AI가 손을 본다. 0.02ms가 된다. 성공이다. <strong>그런데 모델은 하나도 안 빨라졌다.</strong></p>
+
+        <figure class="chart" aria-label="GEMM 커널 한 번 실행 시간: 최적화 전 0.03ms, 에이전트가 고친 뒤 0.02ms">
+          <span class="chart-title">GEMM 커널 한 번 실행 시간 (ms)</span>
+          <div class="rows">
+            <div class="row">
+              <div class="row-head"><span>최적화 전</span><span class="val">0.03</span></div>
+              <div class="track"><div class="fill" style="width:100%" title="최적화 전: 0.03ms"></div></div>
+            </div>
+            <div class="row">
+              <div class="row-head"><span>에이전트가 고친 뒤</span><span class="val">0.02</span></div>
+              <div class="track"><div class="fill key" style="width:66.7%" title="에이전트가 고친 뒤: 0.02ms"></div></div>
+            </div>
+          </div>
+          <div class="axis"><span>0</span><span>0.015</span><span>0.03</span></div>
+          <span class="caption">커널은 3분의 1 빨라졌다. 모델 전체 속도는 그대로였다. 발표자가 흔한 착각을 보여 주려고 든 숫자다.</span>
+        </figure>
+
+        <h3>왜 이런 일이 생기나 <span class="ts">18:40</span></h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>이유</th><th>설명</th></tr></thead>
+            <tbody>
+              <tr><td>최적 설정은 실제 워크로드에 달렸다</td><td>배치 크기, 트래픽의 성격, 배치가 얼마나 차는지에 따라 같은 커널의 성능이 달라진다</td></tr>
+              <tr><td>커널이 빨라도 모델은 안 빨라질 수 있다</td><td>다른 오버헤드가 더 중요한 경우가 많다. 커널만 보면 더 높은 수준의 개선 기회를 놓친다</td></tr>
+              <tr><td>서빙 엔진에 넣기가 어렵다</td><td>vLLM, SGLang, TensorRT-LLM에서 커널 하나를 빼고 새것을 끼우는 걸로 끝나지 않는다. 엔진 다른 부분에 파급이 생긴다</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="shift" aria-label="커널 최적화 관점의 이동">
+          <div><span class="tag">흔한 방식</span><b>커널 하나의 벤치마크를 깎는다</b><span class="muted">혼자 돌렸을 때만 빨라 보인다</span></div>
+          <span class="arrow" aria-hidden="true">→</span>
+          <div class="to"><span class="tag">발표자 방식</span><b>시스템 전체에서 시간이 새는 곳을 찾는다</b><span class="muted">모델 전체를 빠르게 하는 변경만 남긴다</span></div>
+        </div>
+      </section>
+
+      <!-- 9 -->
+      <section id="framework">
+        <header><span class="num">09</span><h2>두 층을 함께 보는 커널 에이전트 <span class="ts">19:40</span></h2></header>
+        <p>발표자 팀이 언어 모델과 코딩 에이전트로 커널을 최적화하는 구조는 두 층을 동시에 본다.</p>
+        <div class="pair">
+          <div class="card">
+            <span class="tag">모델 수준</span>
+            <ul>
+              <li>전체 워크로드를 이해한다</li>
+              <li>프로파일링으로 시간이 어디에 쓰이는지 찾는다</li>
+              <li>그 병목을 실제로 겨냥하는 변경을 제안한다</li>
+            </ul>
+          </div>
+          <div class="card">
+            <span class="tag">커널 수준</span>
+            <ul>
+              <li>커널 최적화도 한다</li>
+              <li>단, 성능에 결정적인 커널로 확인된 것만 다룬다</li>
+            </ul>
+          </div>
+        </div>
+        <h3>스스로 나아지는 루프 <span class="ts">20:00</span></h3>
+        <ol class="plain">
+          <li>에이전트가 커널을 고친다</li>
+          <li>고친 커널은 <strong>정확성 검사</strong>와 <strong>end-to-end 성능 검사</strong>를 둘 다 통과해야 한다</li>
+          <li>통과한 커널은 후보로 남기고, 다시 고쳐 본다</li>
+          <li>성공한 시도와 실패한 시도 모두에서 교훈을 뽑아 에이전트 메모리에 적는다</li>
+        </ol>
+        <p>이렇게 지식이 쌓인다. 혼자 돌렸을 때만 좋아 보이는 변경과, 실제로 전체 성능을 올리는 변경을 가르는 지식이다.</p>
+      </section>
+
+      <!-- 10 -->
+      <section id="overhead">
+        <header><span class="num">10</span><h2>오버헤드를 줄이는 세 기법 <span class="ts">20:40</span></h2></header>
+        <p>커널 하나의 성능 대신 커널 사이와 바깥의 오버헤드를 겨냥하는 기법들이다.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>기법</th><th>무엇을 하나</th><th>줄이는 것</th></tr></thead>
+            <tbody>
+              <tr><td>커널 융합</td><td>커널 여러 개를 하나로 합친다</td><td>커널 실행 횟수, 메모리 왕복</td></tr>
+              <tr><td>PDL</td><td>뒤 커널이 앞 커널이 다 끝나기 전에 출발하게 한다</td><td>커널 사이의 빈 시간</td></tr>
+              <tr><td>호스트 루프 줄이기</td><td>커널 수백 개를 하나씩 예약하지 않고 그래프 몇 개로 묶는다</td><td>CPU 쪽 예약 부담, 실행 요청 수</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>커널 융합 <span class="ts">20:50</span></h3>
+        <p>커널 융합 <span class="en">kernel fusion</span>은 잘 알려진 방법이다. 커널을 합치면 중간 값을 메모리에 썼다가 다시 읽는 왕복이 사라진다. 토큰을 하나씩 만드는 디코드 단계에서 특히 효과가 크다. 첫째, 커널 실행 횟수가 준다. 둘째, 가중치를 읽고 값을 쓰는 VRAM 대역폭에 덜 막힌다.</p>
+
+        <h3>PDL <span class="ts">21:20</span></h3>
+        <p>PDL은 프로그래밍 방식 종속 실행 <span class="en">Programmatic Dependent Launch</span>이다. 보통 커널 B는 커널 A가 완전히 끝나고 결과를 메모리에 다 써 둘 때까지 시작하지 못한다. 그동안 B의 예약이 막히고 빈 시간이 생긴다.</p>
+        <div class="shift" aria-label="PDL 전후 비교">
+          <div><span class="tag">보통</span><b>A 끝 → 빈 시간 → B 시작</b><span class="muted">B는 A 전체가 끝날 때까지 기다린다</span></div>
+          <span class="arrow" aria-hidden="true">→</span>
+          <div class="to"><span class="tag">PDL</span><b>A가 끝나 갈 때 B가 먼저 출발</b><span class="muted">A의 결과가 필요한 부분만 기다린다</span></div>
+        </div>
+        <p>PDL을 쓰면 B의 블록들이 먼저 출발할 수 있다. 다만 A의 결과가 필요한 부분은 A의 모든 스레드 블록이 결과를 전역 메모리에 써 둘 때까지 기다린다. 발표자는 더 잘게 나누는 방법도 말했다. B의 블록 하나가 자기에게 필요한 데이터가 도착하자마자 일을 시작하면, 그리드 전체를 기다리지 않아도 된다. 결과적으로 두 커널이 조금 겹쳐 돌고, 사이의 빈 시간이 사라진다.</p>
+        <p class="note">이 대목은 자막이 뭉개져 있어 뜻이 분명한 부분만 옮겼다.</p>
+
+        <h3>호스트 루프 줄이기 <span class="ts">22:00</span></h3>
+        <p>호스트 루프 <span class="en">host loop</span>는 CPU 쪽에서 GPU에 일을 보내는 제어 루프다. 추론의 많은 문제처럼, 여기서도 부품 하나가 아니라 시스템 전체를 본다.</p>
+        <p>비동기 실행에서는 CPU가 GPU보다 앞서 달리며 할 일을 미리 쌓아 둬야 한다. 그런데 커널 수백 개를 하나씩 예약하면 CPU 쪽이 병목이 된다. 커널을 최소한의 그래프 묶음으로 모으면 실행 요청 수가 줄고, 호스트 루프 병목도 준다.</p>
+      </section>
+
+      <!-- 11 -->
+      <section id="image">
+        <header><span class="num">11</span><h2>이미지 생성 모델에 적용 <span class="ts">22:40</span></h2></header>
+        <p>발표자 팀은 이 프레임워크를 이미지 생성 모델 두 개에 돌렸다. Qwen-Image(추정, 자막에는 "Quilt Image")와 FLUX.2다.</p>
+        <p>이미지 생성 모델을 고른 이유가 있다. LLM은 vLLM, SGLang, TensorRT-LLM 안에 이미 커널이 아주 잘 최적화돼 있다. 이미지 생성은 아직 정리가 덜 된 영역이라 더 큰 개선을 찾기 쉽다.</p>
+        <p>커널 융합과 다른 커널 최적화 기법을 적용했고, 성능이 꽤 크게 좋아졌다고 했다. <span class="ts">23:10</span> <strong>이 최적화는 제안부터 구현까지 전부 에이전트 프레임워크가 했다.</strong></p>
+        <p class="note">자막에는 개선 폭을 보여 주는 숫자가 나오지 않는다. 발표자 회사의 프레임워크 결과이니 그 점을 감안해 읽자.</p>
+      </section>
+
+      <!-- 12 -->
+      <section id="conclusion">
+        <header><span class="num">12</span><h2>결론: 하나만 보지 않는다 <span class="ts">23:20</span></h2></header>
+        <p>발표자가 그리는 최종 목표는 두 방향이 맞물리는 것이다. 에이전트가 모델을 더 좋고 빠르게 만들고, 모델이 에이전트를 더 좋고 빠르게 만든다.</p>
+        <p>그러려면 모델에게 작은 커널 작업만 맡기면 안 된다. 시스템 전체의 성능을 보게 하고, 병목을 찾게 하고, 그 병목을 공략하게 해야 한다.</p>
+        <blockquote>추측 모델만, KV 캐시만, 라우터만, 커널만 겨냥하면 안 됩니다. 모든 것을 함께 봐야 합니다.<cite>발표자의 말을 옮김</cite></blockquote>
+        <p>이 원칙은 발표 전체를 관통한다. 라우팅에서는 추론보다 큰 절약을 먼저 찾았다. 캐시에서는 라우팅 결정이 캐시와 부딪치는 지점을 봤다. 커널에서는 부분 벤치마크 대신 end-to-end 성능을 기준으로 삼았다.</p>
+      </section>
+
+      <!-- 13 -->
+      <section id="recap">
+        <header><span class="num">13</span><h2>핵심 정리</h2></header>
+        <ol class="plain">
+          <li>추론 기법은 몇 달 단위로 바뀐다. 4개월 전에 소개한 TurboQuant와 DFlash는 벌써 밀려났다.</li>
+          <li>추론을 최적화하기 전에 <strong>맞는 모델을 쓰는지부터</strong> 확인한다. 라우팅에서 아끼는 폭이 더 클 수 있다.</li>
+          <li>실제 코딩 에이전트 라우터는 모델 2~3개 사이에서 고른다. 작업 난이도를 미리 아는 것은 사람에게도 모델에게도 어렵다.</li>
+          <li>라우팅 점수는 <strong>성공 확률 − 비용 벌점</strong>이다. 비용은 토큰 단가가 아니라 작업당 비용이다.</li>
+          <li>같은 과제도 실행마다 결과가 다르다. 여러 번 돌려 평균을 내야 랜덤 라우터와 제대로 비교할 수 있다.</li>
+          <li>좋은 신호는 성공·비용 예측을 함께 보는 것, 과제 종류, 작은 모델의 내부 활성값이다.</li>
+          <li>결과는 비용 72% 감소, 품질 1점 미만 하락, 지연 P95 429ms 이하. 다만 멀티턴에서는 캐시를 쥔 모델에 계속 보내는 게 나을 수 있다.</li>
+          <li>서브에이전트가 짧으면 <strong>압축 없이 같은 세션 ID</strong>, 길면 <strong>압축하고 새 세션</strong>. 압축은 모델에게 맡긴다.</li>
+          <li>코딩용 추측 디코딩은 코드 데이터로 학습한 초안 모델을 쓴다. 코드 완성·수정은 n-gram으로도 될 수 있다.</li>
+          <li>커널 벤치마크가 좋아져도 모델은 그대로일 수 있다. <strong>전체를 프로파일링하고</strong> 융합·PDL·호스트 루프 줄이기로 오버헤드를 겨냥한다.</li>
+        </ol>
+      </section>
+
+      <!-- 14 -->
+      <section id="quiz">
+        <header><span class="num">14</span><h2>점검 퀴즈</h2><p class="muted">답을 먼저 떠올린 뒤 눌러서 확인한다.</p></header>
+        <div class="quiz">
+          <details><summary><span class="qn">Q1</span><span>발표자가 추론 최적화보다 라우팅을 먼저 다룬 이유는?</span></summary><div class="answer">추론에서 5%를 아끼려고 애쓰기 전에, 맞는 모델을 써서 50%를 아낄 수 있는지 먼저 봐야 한다. 최적화할 대상부터 맞아야 한다.</div></details>
+          <details><summary><span class="qn">Q2</span><span>어떤 모델이 토큰을 10배 쓰고 토큰 단가는 10분의 1이다. 작업당 비용은?</span></summary><div class="answer">같다. 그래서 라우터는 100만 토큰당 가격이 아니라 작업 하나를 끝내는 비용으로 판단한다.</div></details>
+          <details><summary><span class="qn">Q3</span><span>라벨 노이즈와 선택 노이즈는 각각 무엇인가?</span></summary><div class="answer">라벨 노이즈: 같은 모델이 같은 과제를 실행마다 통과하기도 하고 실패하기도 한다. 선택 노이즈: 랜덤 라우터가 운 좋게 싼 모델을 골라 성공해 실제보다 좋아 보인다.</div></details>
+          <details><summary><span class="qn">Q4</span><span>노이즈를 줄이려고 발표자 팀은 무엇을 했나?</span></summary><div class="answer">과제마다 Opus로 4번, GLM으로 8번 돌리고 그 평균을 썼다. 토큰은 많이 들었지만 신호 대 잡음비가 크게 올랐다.</div></details>
+          <details><summary><span class="qn">Q5</span><span>라우터가 쓸모 있는 신호를 배웠다고 말하려면 무엇을 이겨야 하나?</span></summary><div class="answer">동전을 던져 보낼 모델을 정하는 랜덤 라우터. 그것도 통계적으로 유의하게 이겨야 한다.</div></details>
+          <details><summary><span class="qn">Q6</span><span>성공만 예측, 비용만 예측, 둘을 비교 중 가장 좋았던 설정은?</span></summary><div class="answer">둘을 서로 비교하는 설정. 성공 예측과 비용 예측을 함께 두고 그 비율로 라우팅한다.</div></details>
+          <details><summary><span class="qn">Q7</span><span>GLM의 내부 활성값으로 무엇을 예측했나? Opus에는 왜 못 쓰나?</span></summary><div class="answer">응답을 만들지 않고 과제만 읽혔을 때의 중간 활성값으로, 이어질 응답의 단계 수를 예측했다. 모델이 "열심히 일하는" 상태면 어려운 과제라는 신호다. Opus는 가중치가 공개되지 않아 내부를 볼 수 없다.</div></details>
+          <details><summary><span class="qn">Q8</span><span>복잡한 구현 뒤에 온 "div 가운데 정렬" 요청을 싼 모델로 보내지 않는 게 나을 수 있는 이유는?</span></summary><div class="answer">비싼 모델 쪽에 KV 캐시와 맥락이 이미 올라가 있다. 쉬운 요청이라도 다른 모델로 옮기면 그 캐시를 버리게 된다.</div></details>
+          <details><summary><span class="qn">Q9</span><span>한 턴만 돌고 메인으로 돌아올 서브에이전트는 어떻게 띄우나?</span></summary><div class="answer">압축하지 않고 메인과 같은 세션 ID를 쓴다. 메인의 캐시를 그대로 재사용한다. 여러 턴을 돌 서브에이전트라면 압축하고 새 세션으로 연다.</div></details>
+          <details><summary><span class="qn">Q10</span><span>맥락 압축은 누가 하는 게 좋다고 했나? 이유는?</span></summary><div class="answer">모델에게 맡긴다. 규칙 기반 압축이나 하네스 압축은 그만두라고 했다. 모델은 스스로 요약하는 일을 강화학습 환경에서 이미 학습했다.</div></details>
+          <details><summary><span class="qn">Q11</span><span>GEMM이 0.03ms에서 0.02ms가 됐는데 모델이 안 빨라지는 이유 세 가지는?</span></summary><div class="answer">최적 설정이 실제 워크로드(배치 크기, 트래픽)에 따라 달라진다. 다른 오버헤드가 더 큰 경우가 많다. 새 커널을 서빙 엔진에 넣으면 다른 부분에 파급이 생긴다.</div></details>
+          <details><summary><span class="qn">Q12</span><span>커널 융합, PDL, 호스트 루프 줄이기는 각각 무엇을 줄이나?</span></summary><div class="answer">커널 융합: 커널 실행 횟수와 메모리 왕복. PDL: 앞뒤 커널 사이의 빈 시간. 호스트 루프 줄이기: CPU가 커널을 하나씩 예약하는 부담과 실행 요청 수.</div></details>
+        </div>
+      </section>
+
+      <!-- 15 -->
+      <section id="apply">
+        <header><span class="num">15</span><h2>내 팀에 적용하기</h2><p class="muted">발표 내용을 실행 항목으로 바꾼 것이다. 체크 표시는 이 브라우저에만 저장된다.</p></header>
+        <ul class="checklist">
+          <li><label><input type="checkbox" id="c1"><span>쓰고 있는 모델 2~3개의 작업당 비용을 잰다<span class="how">토큰 단가 × 작업 하나에 쓰는 토큰 수. 단가만 비교하지 않는다</span></span></label></li>
+          <li><label><input type="checkbox" id="c2"><span>평가할 때 과제마다 여러 번 실행한다<span class="how">확인: pass@k와 pass^k를 둘 다 보고 있는가</span></span></label></li>
+          <li><label><input type="checkbox" id="c3"><span>라우터를 만들기 전에 랜덤 라우터 기준선부터 잰다<span class="how">확인: 내 라우터가 기준선을 통계적으로 유의하게 이기는가</span></span></label></li>
+          <li><label><input type="checkbox" id="c4"><span>우리 에이전트의 트레이스를 라우터 학습 데이터로 모은다<span class="how">공개 벤치마크보다 우리 일에 맞는 라우터를 만들 수 있다</span></span></label></li>
+          <li><label><input type="checkbox" id="c5"><span>라우터의 지연을 P95로 재고 절약한 비용과 비교한다<span class="how">발표 사례: P95 429ms 이하, 비용 72% 감소</span></span></label></li>
+          <li><label><input type="checkbox" id="c6"><span>멀티턴 후속 요청은 캐시를 쥔 모델에 붙여 둔다<span class="how">쉬운 요청이라는 이유만으로 다른 모델로 옮기지 않는다</span></span></label></li>
+          <li><label><input type="checkbox" id="c7"><span>API 요청에 세션 ID 헤더를 넣는다<span class="how">헤더 이름은 쓰는 추론 제공자의 문서에서 확인한다</span></span></label></li>
+          <li><label><input type="checkbox" id="c8"><span>서브에이전트를 띄우는 규칙을 정한다<span class="how">짧은 작업: 압축 없이 같은 세션 ID. 여러 턴: 압축하고 새 세션 ID</span></span></label></li>
+          <li><label><input type="checkbox" id="c9"><span>하네스의 규칙 기반 압축 대신 모델에게 요약을 맡겨 본다<span class="how">확인: 요약 품질과 압축 비용을 전과 비교했는가</span></span></label></li>
+          <li><label><input type="checkbox" id="c10"><span>커널을 고치기 전에 전체를 프로파일링한다<span class="how">커널 변경은 정확성 검사와 end-to-end 성능 검사를 둘 다 통과해야 채택한다</span></span></label></li>
+        </ul>
+      </section>
+
+      <!-- 16 -->
+      <section id="glossary">
+        <header><span class="num">16</span><h2>용어 정리</h2></header>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>용어</th><th>뜻</th></tr></thead>
+            <tbody>
+              <tr><td>추론</td><td>Inference. 학습이 끝난 모델로 실제 응답을 만드는 일</td></tr>
+              <tr><td>라우터</td><td>Router. 요청마다 어느 모델로 보낼지 정하는 장치</td></tr>
+              <tr><td>프런티어 / 플래시 모델</td><td>가장 똑똑하고 비싼 최상위 모델 / 작고 빠르고 싼 모델</td></tr>
+              <tr><td>파레토 프런티어</td><td>Pareto frontier. 한쪽(품질)을 올리려면 다른 쪽(비용)을 내줘야 하는 최선의 조합들이 이루는 경계</td></tr>
+              <tr><td>트레이스</td><td>Trace. 에이전트가 과제를 푸는 동안 한 일을 기록한 것</td></tr>
+              <tr><td>pass@k / pass^k</td><td>k번 시도해서 한 번이라도 성공하는 비율 / k번 모두 성공하는 비율</td></tr>
+              <tr><td>신호 대 잡음비</td><td>측정값에서 진짜 차이(신호)가 우연한 흔들림(잡음)보다 얼마나 큰가</td></tr>
+              <tr><td>임베딩</td><td>Embedding. 글의 의미를 숫자 벡터로 바꾼 것</td></tr>
+              <tr><td>예측 헤드</td><td>Prediction head. 모델의 출력이나 내부 값 위에 붙여 특정 값을 예측하게 학습시킨 작은 층</td></tr>
+              <tr><td>활성값</td><td>Activation. 모델이 입력을 처리할 때 각 층에서 나오는 중간 계산 값</td></tr>
+              <tr><td>P95</td><td>요청 100개 중 95개가 이 시간 안에 끝난다는 뜻. 나머지 5개는 더 걸릴 수 있다</td></tr>
+              <tr><td>KV 캐시</td><td>모델이 앞부분 토큰을 처리하며 계산한 값을 저장해 두고 다시 쓰는 것</td></tr>
+              <tr><td>프리픽스 캐싱</td><td>Prefix caching. 요청 앞부분이 이전 요청과 같으면 그 부분의 KV 캐시를 재사용하는 것</td></tr>
+              <tr><td>세션 친화성</td><td>Session affinity. 같은 세션의 요청을 같은 캐시가 있는 곳으로 보내는 것</td></tr>
+              <tr><td>압축</td><td>Compaction. 쌓인 맥락을 요약해 짧게 줄이는 것</td></tr>
+              <tr><td>서브에이전트</td><td>메인 에이전트가 일부 작업을 맡기려고 따로 띄우는 에이전트</td></tr>
+              <tr><td>추측 디코딩</td><td>Speculative decoding. 작은 초안 모델이 토큰을 먼저 제안하고 큰 모델이 한 번에 검사해 받아들이는 방법</td></tr>
+              <tr><td>채택률</td><td>Acceptance rate. 초안 토큰 중 큰 모델이 받아들인 비율</td></tr>
+              <tr><td>n-gram 추측</td><td>초안 모델 없이, 이미 있는 글에서 같은 패턴을 찾아 다음 토큰을 제안하는 방법</td></tr>
+              <tr><td>커널</td><td>Kernel. GPU에서 도는 작은 계산 프로그램</td></tr>
+              <tr><td>GEMM</td><td>일반 행렬 곱셈. 언어 모델 계산의 대부분을 차지하는 커널</td></tr>
+              <tr><td>디코드</td><td>Decode. 모델이 출력 토큰을 하나씩 만들어 내는 단계</td></tr>
+              <tr><td>VRAM 대역폭</td><td>GPU 메모리에서 데이터를 읽고 쓰는 속도</td></tr>
+              <tr><td>커널 융합</td><td>Kernel fusion. 여러 커널을 하나로 합쳐 실행 횟수와 메모리 왕복을 줄이는 것</td></tr>
+              <tr><td>PDL</td><td>Programmatic Dependent Launch. 뒤 커널이 앞 커널이 끝나기 전에 출발해 사이의 빈 시간을 없애는 방법</td></tr>
+              <tr><td>호스트 루프</td><td>Host loop. CPU 쪽에서 GPU에 일을 예약해 보내는 제어 루프</td></tr>
+              <tr><td>서빙 엔진</td><td>모델을 실제 요청에 응답하도록 돌리는 소프트웨어. vLLM, SGLang, TensorRT-LLM 등</td></tr>
+              <tr><td>프로파일링</td><td>Profiling. 실행 시간이 어디에 쓰이는지 측정하는 것</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 17 -->
+      <section id="timeline">
+        <header><span class="num">17</span><h2>영상 타임라인</h2></header>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>위치</th><th>내용</th></tr></thead>
+            <tbody>
+              <tr><td><span class="ts">00:00</span></td><td>발표자 소개, 4개월 전 발표 돌아보기</td></tr>
+              <tr><td><span class="ts">00:50</span></td><td>DFlash에서 DSpark(추정)로</td></tr>
+              <tr><td><span class="ts">01:30</span></td><td>오늘 다룰 네 주제</td></tr>
+              <tr><td><span class="ts">02:20</span></td><td>요청 라우팅: 모델부터 맞게 고르기</td></tr>
+              <tr><td><span class="ts">03:20</span></td><td>라우터는 보통 모델 2~3개</td></tr>
+              <tr><td><span class="ts">04:00</span></td><td>작업 난이도 예측은 어렵다</td></tr>
+              <tr><td><span class="ts">04:40</span></td><td>Opus 5.5 vs GLM-5.3 Flash(추정)</td></tr>
+              <tr><td><span class="ts">05:20</span></td><td>점수 = 성공 확률 − 비용 벌점, 작업당 비용</td></tr>
+              <tr><td><span class="ts">05:50</span></td><td>라우터 학습용 트레이스와 공개 벤치마크</td></tr>
+              <tr><td><span class="ts">07:20</span></td><td>라벨 노이즈와 선택 노이즈</td></tr>
+              <tr><td><span class="ts">08:00</span></td><td>Opus 4번, GLM 8번 반복 실행</td></tr>
+              <tr><td><span class="ts">08:30</span></td><td>랜덤 라우터 기준선</td></tr>
+              <tr><td><span class="ts">09:20</span></td><td>임베딩으로 성공·비용 예측</td></tr>
+              <tr><td><span class="ts">10:10</span></td><td>과제 종류라는 신호</td></tr>
+              <tr><td><span class="ts">10:50</span></td><td>GLM 내부 활성값으로 단계 수 예측</td></tr>
+              <tr><td><span class="ts">11:40</span></td><td>결과 그래프와 단서</td></tr>
+              <tr><td><span class="ts">12:30</span></td><td>지연 P95 429ms, 비용 72% 감소</td></tr>
+              <tr><td><span class="ts">13:10</span></td><td>실제 프롬프트와 멀티턴 문제</td></tr>
+              <tr><td><span class="ts">14:20</span></td><td>프리픽스 캐싱과 서브에이전트 세션 친화성</td></tr>
+              <tr><td><span class="ts">15:40</span></td><td>압축은 모델에게 맡겨라</td></tr>
+              <tr><td><span class="ts">16:30</span></td><td>압축할지 같은 세션을 쓸지 판단하기</td></tr>
+              <tr><td><span class="ts">17:20</span></td><td>도메인 특화 추측 디코딩 (짧게)</td></tr>
+              <tr><td><span class="ts">17:50</span></td><td>에이전트가 짠 커널을 프로덕션에</td></tr>
+              <tr><td><span class="ts">18:40</span></td><td>커널만 빨라지는 세 가지 이유</td></tr>
+              <tr><td><span class="ts">19:40</span></td><td>모델 수준 + 커널 수준 프레임워크</td></tr>
+              <tr><td><span class="ts">20:40</span></td><td>오버헤드 줄이기: 커널 융합</td></tr>
+              <tr><td><span class="ts">21:20</span></td><td>PDL</td></tr>
+              <tr><td><span class="ts">22:00</span></td><td>호스트 루프 줄이기</td></tr>
+              <tr><td><span class="ts">22:40</span></td><td>이미지 생성 모델에 적용</td></tr>
+              <tr><td><span class="ts">23:20</span></td><td>결론: 모든 것을 함께 본다</td></tr>
+              <tr><td><span class="ts">24:00</span></td><td>마무리</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+    </div>
+
+    <footer class="end">
+      <span>같은 폴더의 다른 노트는 ai-engineer-digest/notes 에 있다.</span>
+    </footer>
+  </main>
+</div>
+
+<script>
+// Remember checklist state per viewer; page works without storage.
+document.querySelectorAll('.checklist input[type="checkbox"]').forEach(box => {
+  const key = 'u-Gy1PQ4dYw:' + box.id;
+  try { box.checked = localStorage.getItem(key) === '1'; } catch (e) {}
+  box.addEventListener('change', () => {
+    try { localStorage.setItem(key, box.checked ? '1' : '0'); } catch (e) {}
+  });
+});
+</script>
+</body>
+</html>
