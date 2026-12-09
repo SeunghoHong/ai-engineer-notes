@@ -1,0 +1,641 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>분기형 에이전트 인프라 노트</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: one reading column (~68ch); on wide screens a sticky contents rail sits to its left */
+:root {
+  --bg: #F4F6F7;
+  --surface: #FFFFFF;
+  --ink: #17212B;
+  --muted: #586571;
+  --line: #D9E0E4;
+  --accent: #0B6B76;
+  --accent-soft: #DFEFF0;
+  --code-bg: #ECF0F2;
+  --bar-context: #A9B5BD;
+  --crit: #AF241C; --crit-bg: #FADFDC;
+  --font-display: "Gowun Batang", "AppleMyungjo", "Nanum Myeongjo", serif;
+  --font-body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --step--1: 0.875rem;
+  --step-0: 1rem;
+  --step-1: 1.2rem;
+  --step-2: 1.5rem;
+  --step-3: 2.1rem;
+  --radius: 8px;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0F151A; --surface: #161F26; --ink: #E3E9ED; --muted: #98A6B0; --line: #2A3640;
+    --accent: #5CC2CC; --accent-soft: #143238; --code-bg: #1B262E;
+    --bar-context: #4E5D68;
+    --crit: #FF8B82; --crit-bg: #3F1F1D;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0F151A; --surface: #161F26; --ink: #E3E9ED; --muted: #98A6B0; --line: #2A3640;
+  --accent: #5CC2CC; --accent-soft: #143238; --code-bg: #1B262E;
+  --bar-context: #4E5D68;
+  --crit: #FF8B82; --crit-bg: #3F1F1D;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: var(--step-0);
+  line-height: 1.75;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+.page {
+  max-width: 72rem;
+  margin: 0 auto;
+  padding-inline: 16px;
+  padding-block: 40px 80px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 40px;
+}
+@media (min-width: 1080px) {
+  .page { grid-template-columns: 220px minmax(0, 46rem); justify-content: center; gap: 56px; }
+}
+
+/* ---------- contents rail ---------- */
+.toc { font-size: var(--step--1); }
+.toc h2 {
+  font-family: var(--font-body); font-size: 0.75rem; font-weight: 600;
+  letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin: 0 0 8px;
+}
+.toc ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; counter-reset: toc; }
+.toc li { counter-increment: toc; }
+.toc a {
+  display: grid; grid-template-columns: 2ch 1fr; gap: 8px;
+  padding: 4px 8px; border-radius: 6px; color: var(--ink); text-decoration: none;
+}
+.toc a::before { content: counter(toc); color: var(--muted); font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.toc a:hover { background: var(--accent-soft); }
+.toc a:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+@media (min-width: 1080px) {
+  .toc { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 24px); align-self: start; max-height: calc(100vh - 48px); overflow-y: auto; }
+}
+@media (max-width: 1079px) {
+  .toc { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); padding: 16px; }
+  .toc ol { grid-template-columns: repeat(auto-fill, minmax(min(12rem, 100%), 1fr)); }
+}
+
+/* ---------- type ---------- */
+main { min-width: 0; }
+h1, h2, h3 { font-family: var(--font-display); font-weight: 700; line-height: 1.35; text-wrap: balance; margin: 0; }
+h1 { font-size: var(--step-3); letter-spacing: -0.01em; }
+h2 { font-size: var(--step-2); }
+h3 { font-size: var(--step-1); }
+p { margin: 0; max-width: 68ch; }
+a { color: var(--accent); text-underline-offset: 3px; }
+a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 2px; }
+strong { font-weight: 600; }
+code {
+  font-family: var(--font-mono); font-size: 0.9em;
+  background: var(--code-bg); padding: 1px 5px; border-radius: 4px;
+}
+.eyebrow { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.ts {
+  font-family: var(--font-mono); font-size: 0.8rem; font-weight: 500; color: var(--accent);
+  background: var(--accent-soft); padding: 1px 6px; border-radius: 4px; white-space: nowrap;
+  vertical-align: middle; font-variant-numeric: tabular-nums;
+}
+.en { font-family: var(--font-mono); font-size: max(0.82em, 12px); color: var(--muted); }
+.muted { color: var(--muted); }
+.note { font-size: var(--step--1); color: var(--muted); }
+
+/* ---------- sections ---------- */
+.flow { display: grid; gap: 16px; }
+section { display: grid; gap: 16px; padding-top: 40px; scroll-margin-top: 16px; }
+section + section { border-top: 1px solid var(--line); }
+section > header { display: grid; gap: 6px; }
+section > header .num { font-family: var(--font-mono); font-size: var(--step--1); color: var(--muted); }
+ul.plain, ol.plain { margin: 0; padding-left: 1.3em; display: grid; gap: 6px; max-width: 68ch; }
+
+/* ---------- hero ---------- */
+.hero { display: grid; gap: 16px; padding-bottom: 8px; }
+.hero .lead { font-size: var(--step-1); line-height: 1.6; }
+.source { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: var(--step--1); color: var(--muted); }
+
+.summary {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 20px; display: grid; gap: 12px;
+}
+.summary ol { margin: 0; padding-left: 1.3em; display: grid; gap: 8px; }
+
+/* ---------- bar charts ---------- */
+figure { margin: 0; }
+.chart {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 16px 20px; display: grid; gap: 14px; min-width: 0;
+}
+.chart .chart-title { font-weight: 600; font-size: var(--step--1); }
+.chart .rows { display: grid; gap: 12px; }
+.chart .row { display: grid; gap: 4px; }
+.chart .row-head { display: flex; justify-content: space-between; gap: 12px; font-size: var(--step--1); }
+.chart .row-head .val { font-family: var(--font-mono); font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.chart .track { position: relative; height: 14px; }
+.chart .fill {
+  position: absolute; left: 0; top: 0; bottom: 0; border-radius: 0 4px 4px 0;
+  background: var(--bar-context);
+}
+.chart .fill.key { background: var(--accent); }
+.chart .fill:hover { filter: brightness(1.08); }
+.chart .baseline {
+  position: absolute; top: -4px; bottom: -4px; width: 0; border-left: 2px dashed var(--muted);
+}
+.chart .axis { display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); border-top: 1px solid var(--line); padding-top: 4px; }
+.chart .caption { font-size: 0.8rem; color: var(--muted); }
+
+/* ---------- cards ---------- */
+.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr)); gap: 12px; }
+.card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 16px; display: grid; gap: 8px; align-content: start; min-width: 0;
+}
+.card .tag { font-family: var(--font-mono); font-weight: 500; font-size: var(--step--1); color: var(--muted); }
+.card ul { margin: 0; padding-left: 1.2em; display: grid; gap: 4px; }
+.card .verdict { font-size: var(--step--1); border-top: 1px solid var(--line); padding-top: 8px; }
+.card .verdict b { color: var(--accent); font-weight: 600; }
+
+/* ---------- tables ---------- */
+.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: var(--step--1); line-height: 1.6; }
+th, td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+tr:last-child td { border-bottom: 0; }
+th { font-weight: 600; color: var(--muted); background: var(--code-bg); white-space: nowrap; }
+td:first-child { font-weight: 600; }
+
+/* ---------- callouts ---------- */
+.callout {
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); background: var(--accent-soft);
+  padding: 12px 16px; border-radius: var(--radius); display: grid; gap: 6px; max-width: 68ch;
+}
+.callout.warn { border-color: color-mix(in srgb, var(--crit) 35%, transparent); background: var(--crit-bg); }
+.callout .title { font-weight: 600; }
+
+/* ---------- shift diagram ---------- */
+.shift { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 12px; align-items: stretch; }
+.shift > div { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; display: grid; gap: 6px; align-content: start; min-width: 0; }
+.shift > div.to { border-color: var(--accent); }
+.shift .arrow { align-self: center; color: var(--muted); font-size: 1.4rem; }
+.shift .tag { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); letter-spacing: 0.04em; }
+.shift .to .tag { color: var(--accent); }
+@media (max-width: 560px) {
+  .shift { grid-template-columns: minmax(0, 1fr); }
+  .shift .arrow { justify-self: center; transform: rotate(90deg); }
+}
+
+/* ---------- quote ---------- */
+blockquote {
+  margin: 0; padding: 4px 0 4px 20px; border-left: 1px solid var(--line); max-width: 68ch;
+  font-family: var(--font-display); font-size: var(--step-1); line-height: 1.6;
+}
+blockquote cite { display: block; margin-top: 6px; font-family: var(--font-body); font-size: var(--step--1); font-style: normal; color: var(--muted); }
+
+/* ---------- quiz ---------- */
+.quiz { display: grid; gap: 8px; }
+details { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+summary { cursor: pointer; padding: 12px 16px; font-weight: 500; list-style: none; display: grid; grid-template-columns: 2.5rem minmax(0, 1fr); gap: 4px; }
+summary::-webkit-details-marker { display: none; }
+summary .qn { font-family: var(--font-mono); color: var(--accent); }
+summary:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: var(--radius); }
+details[open] summary { border-bottom: 1px solid var(--line); }
+details .answer { padding: 12px 16px 14px calc(16px + 2.5rem + 4px); }
+@media (max-width: 480px) { details .answer { padding-left: 16px; } }
+
+/* ---------- checklist ---------- */
+.checklist { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.checklist label { display: grid; grid-template-columns: 1.25rem minmax(0, 1fr); gap: 10px; align-items: start; padding: 10px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); cursor: pointer; }
+.checklist input { margin: 5px 0 0; accent-color: var(--accent); width: 1rem; height: 1rem; }
+.checklist input:checked + span { color: var(--muted); text-decoration: line-through; }
+.checklist .how { display: block; font-size: var(--step--1); color: var(--muted); text-decoration: none; }
+
+footer.end { padding-top: 40px; border-top: 1px solid var(--line); margin-top: 40px; display: grid; gap: 8px; font-size: var(--step--1); color: var(--muted); }
+</style>
+</head>
+<body>
+<nav style="max-width:72rem;margin:0 auto;padding:16px 16px 0;font-size:0.9375rem"><a href="../index.html">전체 노트 목록</a></nav>
+<div class="page">
+
+  <nav class="toc" aria-label="목차">
+    <h2>목차</h2>
+    <ol>
+      <li><a href="#chess">체스가 알려 주는 것</a></li>
+      <li><a href="#teams">한 갈래에서 에이전트 팀으로</a></li>
+      <li><a href="#reality">테스트 대신 현실을 복제한다</a></li>
+      <li><a href="#pipeline">사례: 망가진 데이터 파이프라인</a></li>
+      <li><a href="#platform">모든 것을 분기할 수 있게</a></li>
+      <li><a href="#state">대화 상태 분기</a></li>
+      <li><a href="#memory">메모리: 정리하고, 제안하고, 합친다</a></li>
+      <li><a href="#neon">Neon이 분기하는 방법</a></li>
+      <li><a href="#sandbox">파일 시스템과 샌드박스</a></li>
+      <li><a href="#security">사례: 보안 사고 조사</a></li>
+      <li><a href="#conclusion">결론: 실수의 대가를 없앤다</a></li>
+      <li><a href="#recap">핵심 정리</a></li>
+      <li><a href="#quiz">점검 퀴즈</a></li>
+      <li><a href="#apply">내 팀에 적용하기</a></li>
+      <li><a href="#glossary">용어 정리</a></li>
+      <li><a href="#timeline">영상 타임라인</a></li>
+    </ol>
+  </nav>
+
+  <main>
+    <header class="hero">
+      <span class="eyebrow">학습 노트 · AI Engineer 발표 · 2026-12-08 · 17분 · 영어 발표 한글 정리</span>
+      <h1>에이전트 팀에게는 분기할 수 있는 세계가 필요하다</h1>
+      <p class="lead">에이전트가 팀으로 여러 가설을 동시에 시험하려면, 실수해도 아무 피해가 없는 현실의 복제본이 있어야 한다. Databricks는 데이터베이스, 메모리, 파일 시스템, 샌드박스를 모두 분기할 수 있게 만들어 이 복제본을 제공한다.</p>
+      <div class="source">
+        <span>원본 영상: <a href="https://www.youtube.com/watch?v=1KedACPCONk" target="_blank" rel="noopener">The Rise of the Agent Workforce: Rethinking Agent Infrastructure</a></span>
+        <span>발표: Ankit Mathur (Databricks, AI 인프라 담당)</span>
+      </div>
+      <p class="note">영어 발표의 자동 자막을 바탕으로 한글로 정리했다. 주장과 수치는 모두 발표자가 말한 것이고 원 출처를 따로 확인하지는 않았다. 자막에서 뭉개진 말은 확실한 경우만 바로잡았다(sinking → syncing, Andre → Andrej Karpathy). <span class="ts">mm:ss</span>는 영상 위치다.</p>
+    </header>
+
+    <div class="summary" style="margin-top:24px">
+      <span class="eyebrow">3분 요약</span>
+      <ol>
+        <li>컴퓨터가 체스에서 사람을 이긴 건 <strong>결정 공간을 더 잘 탐색</strong>했기 때문이다. 일상의 문제에도 마음껏 탐색할 세계가 필요하다.</li>
+        <li>에이전트 활용은 한 사람이 여러 갈래를 돌리는 단계를 지나, <strong>에이전트 팀이 함께 탐색</strong>하는 단계로 가고 있다.</li>
+        <li>PR이 분당 수십 개씩 머지되면 브랜치는 만든 순간 낡는다. 발표자는 <strong>단위 테스트를 늘리는 대신 현실을 복제</strong>하자고 제안한다.</li>
+        <li>Databricks는 데이터 플랫폼을 <strong>통째로 분기</strong>했다. 에이전트는 그 위에서 망가진 파이프라인에 대한 가설 10개를 동시에 직접 시험한다.</li>
+        <li>바탕은 분기할 수 있는 Postgres인 <strong>Neon</strong>이다. 그 위에 대화 상태, 메모리, 파일 시스템, 샌드박스를 올리고 모두 분기할 수 있게 했다.</li>
+        <li>메모리는 밤사이 다른 에이전트가 정리한다. 새 기억은 <strong>분기에서 제안하고, 쓸모가 확인되면 합친다.</strong></li>
+        <li>결론: 사람이 매 단계 승인하며 끼어드는 대신, <strong>실수해도 괜찮은 분기 환경</strong>을 주면 에이전트가 스스로 루프를 돌며 답을 찾는다.</li>
+      </ol>
+    </div>
+
+    <div class="flow">
+
+      <!-- 1 -->
+      <section id="chess">
+        <header><span class="num">01</span><h2>체스가 알려 주는 것 <span class="ts">00:30</span></h2></header>
+        <p>컴퓨터는 오래전에 체스에서 사람을 넘어섰다. 발표자는 그 이유를 한 가지로 요약한다. 컴퓨터가 <strong>결정 공간</strong><span class="en">decision space</span>을 사람보다 훨씬 잘 탐색했다는 것이다.</p>
+        <p>복잡한 문제는 푸는 방법이 여러 가지다. 한 수를 둘 때마다 다음에 고를 수 있는 길이 또 몇 갈래로 나뉜다. 좋은 제품을 찾는 일이나 수학 문제를 푸는 일도 결국 이 갈래들을 탐색하는 일이다.</p>
+        <h3>잘 정의된 문제는 이미 잘 푼다 <span class="ts">01:20</span></h3>
+        <p>Anthropic, OpenAI, Google 같은 연구소는 <strong>잘 정의된 문제</strong><span class="en">well-formed problem</span>에서 큰 진전을 냈다. 이런 문제에는 두 가지 조건이 있다.</p>
+        <ul class="plain">
+          <li><strong>시뮬레이션할 수 있다.</strong> 체스는 판을 그대로 모형으로 만들 수 있다. 여러 수를 안전하게 미리 둬 볼 수 있다.</li>
+          <li><strong>검증할 수 있다.</strong> 수학 문제는 답이 맞았는지 확인할 수 있다.</li>
+        </ul>
+        <p>발표의 질문은 이것이다. 이 방식을 우리가 매일 부딪히는 문제에는 어떻게 적용할까.</p>
+      </section>
+
+      <!-- 2 -->
+      <section id="teams">
+        <header><span class="num">02</span><h2>한 갈래에서 에이전트 팀으로 <span class="ts">02:00</span></h2></header>
+        <p>AI 이전의 엔지니어는 코드를 쓰는 동안 문제 하나에만 매달렸다. 회사가 문제를 더 많이 풀고 싶으면 사람을 더 뽑았다.</p>
+        <p>기본적인 에이전트는 엔지니어 한 명의 <strong>지렛대</strong>가 된다. 한 사람이 세 가지 일을 동시에 돌릴 수 있다. 제품 아이디어를 더 많이 시험하고, 더 빨리 내보낸다.</p>
+        <p>하지만 이것도 체스를 이긴 방식과는 거리가 멀다. 최전선에서는 <strong>에이전트 팀</strong>이 결정 공간을 함께 탐색하며 큰 진전을 낸다. 여러 에이전트가 한 문제를 일관되게 풀려면 지금과 다른 종류의 인프라가 필요하다는 것이 발표자의 주장이다.</p>
+
+        <figure class="chart" aria-label="동시에 따라가는 갈래 수 비교: AI 이전 엔지니어 1, 기본 에이전트를 쓰는 엔지니어 3, 분기한 데이터 플랫폼 위의 에이전트 10, 보안 사고 때 소집한 사람 팀 10에서 20">
+          <span class="chart-title">동시에 따라가는 갈래 수 (발표자가 예로 든 값)</span>
+          <div class="rows">
+            <div class="row">
+              <div class="row-head"><span>AI 이전 엔지니어</span><span class="val">1</span></div>
+              <div class="track"><div class="fill" style="width:5%" title="AI 이전 엔지니어: 1"></div></div>
+            </div>
+            <div class="row">
+              <div class="row-head"><span>기본 에이전트를 쓰는 엔지니어</span><span class="val">3</span></div>
+              <div class="track"><div class="fill" style="width:15%" title="기본 에이전트를 쓰는 엔지니어: 3"></div></div>
+            </div>
+            <div class="row">
+              <div class="row-head"><span>분기한 데이터 플랫폼 위의 에이전트</span><span class="val">10</span></div>
+              <div class="track"><div class="fill key" style="width:50%" title="분기한 데이터 플랫폼 위의 에이전트: 10"></div></div>
+            </div>
+            <div class="row">
+              <div class="row-head"><span>보안 사고 때 소집한 사람 팀</span><span class="val">10~20</span></div>
+              <div class="track"><div class="fill" style="width:100%" title="보안 사고 때 소집한 사람 팀: 10~20"></div></div>
+            </div>
+          </div>
+          <div class="axis"><span>0</span><span>10</span><span>20</span></div>
+          <span class="caption">측정값이 아니라 발표 중에 예로 든 숫자다. 1과 3은 02:00~02:30, 10은 06:10, 10~20은 14:40에 나온다. 마지막 막대는 최댓값 20에 맞춰 그렸다.</span>
+        </figure>
+      </section>
+
+      <!-- 3 -->
+      <section id="reality">
+        <header><span class="num">03</span><h2>테스트 대신 현실을 복제한다 <span class="ts">03:00</span></h2></header>
+        <p>체스는 탐색할 세계를 쉽게 정의할 수 있다. 소프트웨어 개발은 그게 어렵다. 발표자는 <strong>소프트웨어 팩토리</strong><span class="en">software factory</span>를 예로 든다. 사람이 코드에서 한발 물러나, 여러 에이전트가 일하는 공장을 운영하는 방식이다.</p>
+        <p>지금까지는 main에서 브랜치를 따고, PR을 만들고, 테스트로 방향을 잡았다. 그런데 PR이 분당 수십 개 넘게 머지되는 세계라면 어떨까. <strong>브랜치는 따는 순간 이미 낡는다.</strong> <span class="ts">03:50</span></p>
+        <div class="shift" aria-label="검증 위치의 이동">
+          <div><span class="tag">지금까지</span><b>머지 전에 PR마다 테스트로 확인한다</b><span class="muted">브랜치가 main과 크게 다르지 않다는 가정이 필요하다</span></div>
+          <span class="arrow" aria-hidden="true">→</span>
+          <div class="to"><span class="tag">발표자의 제안</span><b>검증 대부분을 머지 뒤로 옮긴다</b><span class="muted">프로덕션을 충실히 복제한 세계에서 에이전트가 확인한다</span></div>
+        </div>
+        <p>발표자는 스스로 "조금 급진적인 생각"이라고 부르며 이렇게 말한다. 단위 테스트를 수백, 수천 개 쓰려 하지 말자. 대신 <strong>현실을 시뮬레이션</strong>하자. <span class="ts">04:10</span></p>
+        <p>에이전트에게 실제 프로덕션 코드와 프로덕션 에이전트를 충실히 복제한 세계를 준다. 에이전트는 그 위에서 일한다. 이렇게 할 수 있으면 같은 일을 여러 갈래로 동시에, 큰 규모로 돌릴 수 있다.</p>
+      </section>
+
+      <!-- 4 -->
+      <section id="pipeline">
+        <header><span class="num">04</span><h2>사례: 망가진 데이터 파이프라인 <span class="ts">04:40</span></h2></header>
+        <p>Databricks 사용자들이 가장 많이 하는 일 중 하나가 <strong>데이터 파이프라인</strong><span class="en">data pipeline</span>을 만드는 것이다. 발표자에 따르면 Databricks 위에는 파이프라인이 수만 개 있다.</p>
+        <p>파이프라인의 가장 큰 문제는 망가진다는 것이다. 파이프라인이 멈추면 그 회사는 그날 일을 못 한다. 그래서 사용자들은 에이전트로 이걸 고치고 싶어 한다.</p>
+        <div class="callout warn">
+          <span class="title">에이전트를 실제 파이프라인에 바로 풀기 어려운 이유 <span class="ts">05:10</span></span>
+          <span>쓰기가 <strong>멱등</strong><span class="en">idempotent</span>이 아닐 수 있다. 같은 작업을 두 번 하면 결과가 달라진다는 뜻이다. 읽기조차 비용이 아주 클 수 있고, 프로덕션의 다른 작업에 영향을 준다. 완전히 멈추지 않고 일부만 망가진 경우도 있다.</span>
+        </div>
+        <h3>데이터 플랫폼을 통째로 분기했다 <span class="ts">05:30</span></h3>
+        <p>Databricks는 <strong>테이블, 컴퓨트, 거버넌스</strong>(권한과 접근 규칙)를 포함한 데이터 플랫폼 전체를 분기했다. 에이전트는 이 사본 위에서 마음껏 가설을 시험한다.</p>
+        <p>가설은 과감해도 된다. 예를 들어 "상류 파이프라인이 정상인가"를 확인하려고 그 파이프라인 코드를 바꿔 다시 돌려 볼 수 있다. 보통의 데이터 플랫폼이라면 엔지니어 여럿이 검토하기 전에는 절대 하지 않을 일이다.</p>
+        <p>이렇게 하면 에이전트가 <strong>아이디어 10개를 동시에 조사</strong>할 수 있다. <span class="ts">06:10</span> 각 갈래는 실제 파이프라인이 고쳐졌는지에 대해 믿을 만한 결론을 낸다. 그 결론을 메인 에이전트나 사람에게 보고한다.</p>
+        <div class="shift" aria-label="파이프라인 수리 방식의 변화">
+          <div><span class="tag">이전 · AI 보조</span><b>LLM이 가설을 글로 돌려준다</b><span class="muted">사람이 읽고 그럴듯한지 판단한 뒤 직접 적용한다</span></div>
+          <span class="arrow" aria-hidden="true">→</span>
+          <div class="to"><span class="tag">목표 · 완전 자동</span><b>에이전트가 분기 환경에서 가설을 직접 실행한다</b><span class="muted">검증된 결론만 보고한다. 사람의 손이 필요 없다</span></div>
+        </div>
+        <p>발표자는 분기할 수 있는 인프라 없이는 완전 자동을 만들기 어려웠다고 말한다.</p>
+      </section>
+
+      <!-- 5 -->
+      <section id="platform">
+        <header><span class="num">05</span><h2>모든 것을 분기할 수 있게 <span class="ts">06:50</span></h2></header>
+        <p>이 시스템은 <strong>Postgres 기반 에이전트 플랫폼</strong> 위에 있다. 출발점은 분기할 수 있는 데이터베이스인 <strong>Neon</strong>이다. 서비스와 에이전트가 같은 데이터베이스를 쓴다.</p>
+        <p>그 위에 에이전트의 기본 요소를 더했다. 메모리, 샌드박스, 파일 시스템, 에이전트를 띄우는 호스팅이다. 핵심은 <strong>이 요소를 전부 분기할 수 있게 만든 것</strong>이다. 그래서 이 플랫폼 위에 만든 "현실"을 통째로 분기할 수 있다.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>분기 대상</th><th>담는 것</th><th>분기해서 얻는 것</th></tr></thead>
+            <tbody>
+              <tr><td>데이터베이스</td><td>대화 기록, 서비스 상태</td><td>갈라진 에이전트가 기록을 물려받되, 서로의 기록을 바꾸지 않는다</td></tr>
+              <tr><td>메모리</td><td>대화에서 뽑은 지식, 에이전트가 남긴 메모</td><td>새 기억을 시험 삼아 제안하고, 쓸모 있으면 합친다</td></tr>
+              <tr><td>파일 시스템 · 샌드박스</td><td>메모, 계획, 스크립트, 실행 환경</td><td>같은 작업 맥락에서 출발하고, 갈래끼리 섞이지 않는다</td></tr>
+              <tr><td>서비스 (가능할 때)</td><td>조사 대상 시스템 자체</td><td>실제 서비스를 건드리지 않고 시험한다</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="note">발표자는 Databricks 소속이고, Neon은 2025년 Databricks가 인수한 Postgres 회사다(발표 밖 배경 정보). "인프라는 분기할 수 있어야 한다"는 주장은 자기 회사 제품을 가리킨다는 점을 감안해 읽자.</p>
+      </section>
+
+      <!-- 6 -->
+      <section id="state">
+        <header><span class="num">06</span><h2>대화 상태 분기 <span class="ts">07:40</span></h2></header>
+        <p>첫 번째 층은 데이터베이스다. 발표자는 서비스 데이터 대신 에이전트의 <strong>대화 상태</strong>를 예로 든다.</p>
+        <ul class="plain">
+          <li>에이전트를 분기하면 새 에이전트가 이전 대화 기록을 물려받는 편이 좋다.</li>
+          <li>에이전트 팀이라면 한 구성원이 다른 구성원의 작업을 볼 수 있어야 한다.</li>
+          <li>분기한 에이전트에 새 응답이 쌓여도, 원래 에이전트의 기록은 바뀌지 않아야 한다.</li>
+        </ul>
+        <p>데이터베이스는 이 요구를 담기에 편한 틀이었다. Neon이 데이터베이스 자체를 분기할 수 있어서 세 번째 조건도 지킬 수 있다.</p>
+      </section>
+
+      <!-- 7 -->
+      <section id="memory">
+        <header><span class="num">07</span><h2>메모리: 정리하고, 제안하고, 합친다 <span class="ts">08:10</span></h2></header>
+        <p>에이전트에게는 정해진 형식의 데이터베이스만으로는 부족하다. 에이전트는 <strong>메모리</strong>를 쓴다. 메모리는 결국 형식이 정해지지 않은 데이터베이스다.</p>
+        <ol class="plain">
+          <li><strong>쌓기</strong> <span class="ts">08:30</span>: 두 경로로 생긴다. 이미 나눈 대화와 맥락을 종합해서 만들거나, 에이전트가 직접 내용을 저장한다.</li>
+          <li><strong>정리하기</strong> <span class="ts">09:00</span>: 그대로 두면 정보가 낡고 서로 충돌한다. 팀에게 큰 해가 된다. 그래서 밤사이 오프라인 컴퓨트로 "꿈을 꾸는" 장치를 돌린다. 다른 에이전트가 대화를 훑어 충돌을 표시하고, 팀원들이 따로 남긴 메모를 하나로 합친다.</li>
+          <li><strong>꺼내 쓰기</strong>: 팀의 모든 에이전트가 같은 메모리 데이터베이스에서 기억을 불러온다.</li>
+        </ol>
+        <p>Databricks는 이 메모리를 Slack 에이전트에 쓴다. 데이터 플랫폼의 깊은 문제를 여러 에이전트로 동시에 조사할 때도 쓴다.</p>
+
+        <h3>새 기억은 분기에서 제안한다 <span class="ts">09:30</span></h3>
+        <p>에이전트는 종종 새 기억을 제안한다. 그런데 그 기억이 다른 에이전트에도 통하는지, 그 에이전트에만 해당하는지는 알 수 없다.</p>
+        <p>그래서 메모리도 Neon 위에서 분기한다. 제안한 기억은 분기에 넣어 두고, 그 분기에서 계속 다듬는다. 필요하면 나중에 본체로 합친다.</p>
+        <p>발표자는 이 유연함이 꼭 필요했다고 말한다. 메모리를 분기하지 못하면 에이전트 팀의 메모리를 관리하기 매우 어려웠다. 특히 병렬로 도는 에이전트가 늘고 각자 다른 목표를 쫓으면 품질이 크게 떨어졌다고 한다.</p>
+        <div class="callout">
+          <span class="title">동적 계획법 비유 <span class="ts">10:20</span></span>
+          <span><strong>동적 계획법</strong><span class="en">dynamic programming</span>은 한 번 푼 작은 문제의 답을 저장해 두고 다시 풀지 않는 기법이다. 한 에이전트가 이미 탐색한 길에 다른 에이전트가 들어섰을 때, 매번 처음부터 다시 가면 큰 손해다. 그래도 가끔은 다시 가 봐야 할 때가 있다. 그래서 기억을 강제로 넣지 않고 "제안"할 수 있는 구조가 중요하다.</span>
+        </div>
+      </section>
+
+      <!-- 8 -->
+      <section id="neon">
+        <header><span class="num">08</span><h2>Neon이 분기하는 방법 <span class="ts">10:40</span></h2></header>
+        <p>데이터베이스 분기를 가능하게 하는 건 두 가지 설계다.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>설계</th><th>하는 일</th></tr></thead>
+            <tbody>
+              <tr><td>컴퓨트와 스토리지 분리</td><td>Postgres를 실행하는 컴퓨트는 따로 돈다. 공유 이력과 데이터는 별도의 저장 계층에 있다</td></tr>
+              <tr><td>쓰기 시 복사</td><td>Copy-on-write. 분기할 때 데이터를 통째로 복사하지 않는다. 처음에는 같은 이력을 함께 보고, 어느 한쪽이 쓸 때만 바뀐 부분을 따로 저장한다</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>결과적으로 분기 A의 컴퓨트가 쓴 내용은 분기 B의 컴퓨트와 분리된다. 이 층이 앞에서 본 대화 상태와 메모리 분기의 바탕이다.</p>
+      </section>
+
+      <!-- 9 -->
+      <section id="sandbox">
+        <header><span class="num">09</span><h2>파일 시스템과 샌드박스 <span class="ts">11:10</span></h2></header>
+        <p>에이전트는 저장소만으로 이뤄지지 않는다. 샌드박스 안에서 도는 에이전트는 메모를 남기고 스크립트를 짜며 문제를 풀어 간다. 원래 코드 테스트용이던 이 능력을 다른 일반적인 문제에도 쓴다는 점을 발표자는 가장 흥미롭게 본다.</p>
+        <p>문제는 분기할 때다. 분기한 에이전트를 원래 파일 없이 띄웠더니 효과가 떨어졌다. <span class="ts">11:40</span> 새 에이전트에게도 같은 맥락을 줘야 한다.</p>
+        <p>장애를 조사하는 상황을 생각해 보자. 에이전트에게는 메모와 계획이 있다. 분기한 에이전트가 그 메모를 고치고 새 사실을 찾을 수 있다. 하지만 그 변경이 원본으로 돌아가면 안 된다. 10개의 길을 동시에 탐색하고 있기 때문이다.</p>
+        <h3>분기형 샌드박스 <span class="ts">12:10</span></h3>
+        <p>그래서 분기할 수 있는 파일 시스템을 만들었다. 이것으로 <strong>분기형 샌드박스</strong>를 만든다. 샌드박스 컴퓨트를 띄우는 일 자체도 어려운 문제지만 이 발표에서는 다루지 않는다.</p>
+        <ul class="plain">
+          <li>에이전트는 파일을 아주 자주 읽고 쓴다. 그래서 저장소를 전부 원격에 두면 괴롭다.</li>
+          <li>핵심은 <strong>로컬 캐시와 원격 저장소를 동기화</strong>하는 과정이다. <span class="ts">12:30</span></li>
+          <li>분기가 필요하면 같은 파일 시스템으로 두 번째 샌드박스를 띄운다.</li>
+          <li>그 결과 분기에 걸리는 지연을 줄이면서, 평소 에이전트의 성능도 적당히 유지한다.</li>
+        </ul>
+        <p>이렇게 하면 에이전트의 <strong>작업 상태 전체</strong>를 분기할 수 있다. <span class="ts">13:00</span> 물론 이걸로 충분하지는 않다. 이 위에 소프트웨어를 만든다면 그 소프트웨어도 분기할 방법을 찾아야 한다. 데이터 플랫폼이 그 예다.</p>
+      </section>
+
+      <!-- 10 -->
+      <section id="security">
+        <header><span class="num">10</span><h2>사례: 보안 사고 조사 <span class="ts">13:30</span></h2></header>
+        <p>발표자는 보안이 지금 어떤 제품에서든 가장 중요한 문제라고 본다. 다른 회사와 일할 때 파는 것이 결국 신뢰이기 때문이다.</p>
+        <p>발표자의 논리는 이렇다. 이제 취약점을 만드는 쪽이 에이전트다. 그러니 그 취약점을 감시하는 쪽도 에이전트일 수밖에 없다. 코드베이스의 보안 문제를 찾는 <strong>에이전트 팩토리</strong>를 만들라고 권한다.</p>
+        <h3>보안 사고가 나면 <span class="ts">14:20</span></h3>
+        <ol class="plain">
+          <li>이상 징후를 본다. 예: 컨트롤 플레인에서 갑자기 외부로 나가는 네트워크 트래픽이 생겼다.</li>
+          <li>에이전트가 <strong>사고 타임라인</strong>을 만든다. 조사의 첫 단계다.</li>
+          <li>시간이 가장 중요하다. 사람 팀이라면 모두를 불러 모아 가설 10개, 15개, 20개를 동시에 따진다. 한 시간 일찍 진짜 원인을 찾으면 그만큼 안전하다.</li>
+          <li>이걸 분기형 에이전트로 한다. <span class="ts">15:00</span></li>
+        </ol>
+        <div class="pair">
+          <div class="card">
+            <span class="tag">갈래 A</span>
+            <p><strong>최근 배포가 새 연동을 넣었나?</strong></p>
+            <p>코드를 들여다보며 확인한다.</p>
+          </div>
+          <div class="card">
+            <span class="tag">갈래 B</span>
+            <p><strong>탈취된 신원이 이 데이터에 접근하고 있나?</strong></p>
+            <p>완전히 다른 이론을 따라간다.</p>
+          </div>
+        </div>
+        <p>조사를 시작한 원래 에이전트를 <strong>통째로 분기</strong>한다. 새 에이전트는 완전히 격리된 세계의 사본에서 일한다. 가능할 때는 조사 대상 서비스까지 분기한다. <span class="ts">15:20</span></p>
+        <p>대화, 메모리, 저장소가 모두 격리된 사본이므로, 에이전트가 혼자 루프를 돌며 보안 위험을 끝까지 파헤칠 수 있다.</p>
+      </section>
+
+      <!-- 11 -->
+      <section id="conclusion">
+        <header><span class="num">11</span><h2>결론: 실수의 대가를 없앤다 <span class="ts">15:40</span></h2></header>
+        <p>에이전트가 잘하는 이유는 루프를 돌기 때문이다. 시도하고, 검증하고, 새 이론을 세운다.</p>
+        <blockquote>에이전트는 아마 소프트웨어 역사상 어떤 사람보다도 끈질기다.<cite>발표자가 Andrej Karpathy의 말로 소개한 것 <span class="ts">15:50</span></cite></blockquote>
+        <p>그런데 사람이 <strong>승인 계층</strong><span class="en">approval layer</span>으로 끼어들며 계속 그 루프를 막는다. <span class="ts">16:00</span> 발표자의 해법은 실수의 대가를 줄이는 것이다. 상태 전체를 분기하면 같은 위험을 걱정하지 않아도 된다. 발표자는 이 방식으로 에이전트가 합리적인 결론에 도달하는 것을 확인했다고 말한다.</p>
+        <div class="callout">
+          <span class="title">발표자의 결론 <span class="ts">16:20</span></span>
+          <span>인프라는 분기할 수 있어야 한다. Databricks는 Neon으로 그것을 만들고 있다. 소프트웨어를 만들 때도, 제품을 만들 때도 다음 세대의 에이전트는 <strong>팀</strong>이 될 것이다.</span>
+        </div>
+        <p class="note">발표는 효과를 수치 없이 말로만 설명했다("효과가 떨어졌다", "품질이 크게 떨어졌다" 등). 결론이 자기 회사 제품으로 이어진다는 점도 함께 감안하자.</p>
+      </section>
+
+      <!-- 12 -->
+      <section id="recap">
+        <header><span class="num">12</span><h2>핵심 정리</h2></header>
+        <ol class="plain">
+          <li>컴퓨터가 체스에서 이긴 건 결정 공간을 더 잘 탐색했기 때문이다. 체스와 수학은 시뮬레이션과 검증이 쉬운 <strong>잘 정의된 문제</strong>다.</li>
+          <li>에이전트 활용은 "한 사람이 세 갈래"에서 <strong>"에이전트 팀이 함께 탐색"</strong>으로 가고 있다.</li>
+          <li>팀이 탐색하려면 마음껏 실수해도 되는 <strong>현실적인 세계</strong>가 필요하다.</li>
+          <li>PR이 분당 수십 개씩 머지되면 브랜치는 만든 순간 낡는다. 발표자는 검증을 머지 뒤로 옮기고, <strong>단위 테스트 대신 현실을 복제</strong>하자고 한다.</li>
+          <li>Databricks는 테이블, 컴퓨트, 거버넌스를 포함한 <strong>데이터 플랫폼을 통째로 분기</strong>해, 에이전트가 파이프라인 가설 10개를 동시에 시험하게 했다.</li>
+          <li>바탕은 분기형 Postgres인 Neon이다. 대화 상태, 메모리, 파일 시스템, 샌드박스를 <strong>모두 분기</strong>할 수 있다.</li>
+          <li>메모리는 밤사이 다른 에이전트가 낡은 정보와 충돌을 정리한다. 새 기억은 <strong>분기에서 제안하고 쓸모가 확인되면 합친다.</strong></li>
+          <li>Neon은 <strong>컴퓨트와 스토리지를 나누고 쓰기 시 복사</strong>를 써서 분기를 싸게 만든다.</li>
+          <li>분기형 샌드박스는 <strong>로컬 캐시와 원격 저장소를 동기화</strong>해, 빠른 분기와 평소 성능을 함께 잡는다.</li>
+          <li>보안 사고처럼 급한 일에서 분기한 에이전트들이 격리된 사본에서 가설을 동시에 검증한다. 사람이 승인 계층으로 끼는 대신 <strong>실수의 대가를 없앤 환경</strong>을 주자는 것이 결론이다.</li>
+        </ol>
+      </section>
+
+      <!-- 13 -->
+      <section id="quiz">
+        <header><span class="num">13</span><h2>점검 퀴즈</h2><p class="muted">답을 먼저 떠올린 뒤 눌러서 확인한다.</p></header>
+        <div class="quiz">
+          <details><summary><span class="qn">Q1</span><span>발표자가 말하는 "잘 정의된 문제"의 두 조건은? 체스와 수학은 각각 어디에 해당하나?</span></summary><div class="answer">시뮬레이션할 수 있고, 결과를 검증할 수 있다. 체스는 판을 모형으로 만들어 여러 수를 미리 둬 볼 수 있다. 수학은 답이 맞았는지 확인할 수 있다.</div></details>
+          <details><summary><span class="qn">Q2</span><span>기본 에이전트와 "에이전트 팀"은 어떻게 다른가?</span></summary><div class="answer">기본 에이전트는 엔지니어 한 명의 지렛대다. 한 사람이 세 가지 일을 동시에 돌린다. 에이전트 팀은 여러 에이전트가 한 문제의 결정 공간을 함께 탐색한다. 체스를 이긴 방식에 더 가깝다.</div></details>
+          <details><summary><span class="qn">Q3</span><span>PR이 분당 수십 개씩 머지되면 생기는 문제와 발표자의 대안은?</span></summary><div class="answer">브랜치는 따는 순간 낡는다. 발표자는 검증 대부분을 머지 뒤로 옮기고, 단위 테스트 수천 개 대신 프로덕션을 충실히 복제한 세계에서 에이전트가 일하게 하자고 한다.</div></details>
+          <details><summary><span class="qn">Q4</span><span>프로덕션 데이터 파이프라인을 에이전트에게 바로 맡기기 어려운 이유는?</span></summary><div class="answer">쓰기가 멱등이 아닐 수 있다. 읽기도 비용이 커서 다른 작업에 영향을 준다. 일부만 망가진 경우도 있다.</div></details>
+          <details><summary><span class="qn">Q5</span><span>Databricks가 데이터 플랫폼을 분기한 뒤 수리 흐름은 어떻게 바뀌었나?</span></summary><div class="answer">이전에는 LLM이 가설을 글로 주면 사람이 판단해 직접 적용했다(AI 보조). 이제는 에이전트가 분기한 플랫폼에서 가설 10개를 직접 실행하고, 검증된 결론을 메인 에이전트나 사람에게 보고한다. 목표는 완전 자동이다.</div></details>
+          <details><summary><span class="qn">Q6</span><span>대화 상태를 분기할 때 지켜야 할 조건 세 가지는?</span></summary><div class="answer">분기한 에이전트가 이전 기록을 물려받는다. 팀원이 서로의 작업을 볼 수 있다. 분기 쪽에 새 응답이 쌓여도 원래 에이전트의 기록은 바뀌지 않는다.</div></details>
+          <details><summary><span class="qn">Q7</span><span>에이전트 메모리가 생기는 두 경로와, 방치하면 생기는 문제는?</span></summary><div class="answer">대화와 맥락을 종합해서 만들거나, 에이전트가 직접 저장한다. 방치하면 정보가 낡고 서로 충돌한다.</div></details>
+          <details><summary><span class="qn">Q8</span><span>"밤사이 꿈꾸는" 장치는 무엇을 하나?</span></summary><div class="answer">오프라인 컴퓨트로 다른 에이전트가 대화를 훑어 충돌을 표시하고, 팀원들이 따로 남긴 메모를 합친다. 팀의 모든 에이전트가 그 결과를 불러 쓴다.</div></details>
+          <details><summary><span class="qn">Q9</span><span>새 기억을 바로 공용 메모리에 넣지 않고 분기에서 제안하는 이유는?</span></summary><div class="answer">그 기억이 다른 에이전트에도 통하는지 알 수 없기 때문이다. 분기에서 다듬다가 필요하면 합친다. 발표자에 따르면 병렬 에이전트가 늘수록 이렇게 하지 않으면 품질이 크게 떨어졌다.</div></details>
+          <details><summary><span class="qn">Q10</span><span>Neon이 분기를 싸게 만드는 두 가지 설계는?</span></summary><div class="answer">컴퓨트와 스토리지를 분리한다. 쓰기 시 복사로, 분기는 같은 이력을 함께 보다가 쓴 부분만 따로 저장한다.</div></details>
+          <details><summary><span class="qn">Q11</span><span>분기형 샌드박스에서 로컬 캐시와 원격 저장소를 동기화하는 이유는?</span></summary><div class="answer">에이전트는 파일을 자주 쓰기 때문에 저장소를 전부 원격에 두면 괴롭다. 동기화해 두면 분기 지연을 줄이면서 평소 성능도 유지할 수 있다.</div></details>
+          <details><summary><span class="qn">Q12</span><span>보안 사고 예시에서 두 갈래 가설은 무엇이고, 각 갈래는 어디서 조사하나?</span></summary><div class="answer">최근 배포가 새 연동을 넣었나, 탈취된 신원이 데이터에 접근하나. 원래 에이전트를 통째로 분기해 대화, 메모리, 저장소(가능하면 서비스까지)가 격리된 세계 사본에서 조사한다.</div></details>
+        </div>
+      </section>
+
+      <!-- 14 -->
+      <section id="apply">
+        <header><span class="num">14</span><h2>내 팀에 적용하기</h2><p class="muted">발표 내용을 실행 항목으로 바꾼 것이다. 체크 표시는 이 브라우저에만 저장된다.</p></header>
+        <ul class="checklist">
+          <li><label><input type="checkbox" id="c1"><span>에이전트에게 맡기고 싶은 작업 하나를 고르고, 그 작업이 건드리는 상태를 적는다<span class="how">데이터베이스, 파일, 외부 서비스 중 무엇을 복제해야 안전하게 시험할 수 있는가</span></span></label></li>
+          <li><label><input type="checkbox" id="c2"><span>개발용 데이터베이스를 분기하거나 스냅샷으로 복제할 수 있는지 확인한다<span class="how">확인: 분기 하나를 몇 초 안에 만들 수 있는가</span></span></label></li>
+          <li><label><input type="checkbox" id="c3"><span>에이전트가 실제 데이터에 쓰기 전에 복제본에서 먼저 돌게 한다<span class="how">확인: 쓰기가 멱등이 아니어도 실제 데이터가 안전한가</span></span></label></li>
+          <li><label><input type="checkbox" id="c4"><span>장애를 조사할 때 가설마다 에이전트를 따로 띄운다<span class="how">각 갈래는 글로 된 추측이 아니라 실행해서 확인한 결론을 보고하게 한다</span></span></label></li>
+          <li><label><input type="checkbox" id="c5"><span>에이전트를 분기할 때 메모, 계획, 스크립트 파일도 함께 넘긴다<span class="how">확인: 갈라진 에이전트가 처음부터 다시 조사하지 않는가</span></span></label></li>
+          <li><label><input type="checkbox" id="c6"><span>에이전트 메모리를 정기적으로 정리한다<span class="how">다른 에이전트가 낡은 내용과 서로 충돌하는 내용을 찾아 합치게 한다</span></span></label></li>
+          <li><label><input type="checkbox" id="c7"><span>새 메모리는 바로 공용에 넣지 않고 제안으로 받는다<span class="how">다른 작업에도 통하는지 확인한 뒤 합친다</span></span></label></li>
+          <li><label><input type="checkbox" id="c8"><span>사람이 승인하는 단계를 하나씩 점검한다<span class="how">분기 환경 안이라 실수해도 피해가 없는 단계라면 승인 없이 돌게 한다</span></span></label></li>
+        </ul>
+      </section>
+
+      <!-- 15 -->
+      <section id="glossary">
+        <header><span class="num">15</span><h2>용어 정리</h2></header>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>용어</th><th>뜻</th></tr></thead>
+            <tbody>
+              <tr><td>결정 공간</td><td>Decision space. 문제를 푸는 동안 고를 수 있는 모든 선택과 그 갈래 전체</td></tr>
+              <tr><td>잘 정의된 문제</td><td>Well-formed problem. 시뮬레이션할 수 있고 결과를 검증할 수 있는 문제. 예: 체스, 수학</td></tr>
+              <tr><td>분기</td><td>Branch / fork. 현재 상태를 그대로 복제해 원본과 따로 바뀔 수 있는 사본을 만드는 것</td></tr>
+              <tr><td>소프트웨어 팩토리</td><td>Software factory. 사람이 코드를 직접 쓰지 않고, 여러 에이전트가 일하는 공장을 운영하는 개발 방식</td></tr>
+              <tr><td>머지 후 검증</td><td>Post-merge verification. 변경을 합친 뒤에 확인하는 방식</td></tr>
+              <tr><td>데이터 파이프라인</td><td>데이터를 가져와 가공하고 저장하는 작업을 차례로 묶은 흐름</td></tr>
+              <tr><td>멱등</td><td>Idempotent. 같은 작업을 여러 번 해도 결과가 한 번 한 것과 같은 성질</td></tr>
+              <tr><td>거버넌스</td><td>Governance. 데이터에 누가 어떻게 접근할 수 있는지 정한 권한과 규칙</td></tr>
+              <tr><td>Postgres</td><td>PostgreSQL. 널리 쓰이는 오픈소스 관계형 데이터베이스</td></tr>
+              <tr><td>Neon</td><td>분기할 수 있는 Postgres 데이터베이스. 발표에서 Databricks 에이전트 플랫폼의 바탕으로 소개됐다</td></tr>
+              <tr><td>샌드박스</td><td>Sandbox. 에이전트가 코드를 실행해도 바깥에 영향을 주지 않도록 격리한 실행 환경</td></tr>
+              <tr><td>에이전트 메모리</td><td>에이전트가 대화가 끝난 뒤에도 꺼내 쓰도록 저장해 둔 지식과 메모</td></tr>
+              <tr><td>오프라인 컴퓨트</td><td>Offline compute. 사용자 요청과 별개로, 한가한 시간에 돌리는 계산</td></tr>
+              <tr><td>동적 계획법</td><td>Dynamic programming. 한 번 푼 작은 문제의 답을 저장해 두고 다시 풀지 않는 기법</td></tr>
+              <tr><td>컴퓨트 / 스토리지</td><td>Compute / storage. 계산을 실행하는 자원과 데이터를 보관하는 자원</td></tr>
+              <tr><td>쓰기 시 복사</td><td>Copy-on-write. 처음에는 원본을 함께 보다가, 쓰기가 일어날 때만 바뀐 부분을 따로 복사하는 방식</td></tr>
+              <tr><td>로컬 캐시</td><td>Local cache. 자주 쓰는 데이터를 실행 환경 가까이에 두는 사본</td></tr>
+              <tr><td>컨트롤 플레인</td><td>Control plane. 서비스 전체를 설정하고 관리하는 부분</td></tr>
+              <tr><td>사고 타임라인</td><td>Incident timeline. 보안 사고와 관련된 사건을 시간 순으로 정리한 것</td></tr>
+              <tr><td>승인 계층</td><td>Approval layer. 에이전트의 다음 행동을 사람이 승인해야 진행되는 단계</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 16 -->
+      <section id="timeline">
+        <header><span class="num">16</span><h2>영상 타임라인</h2></header>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>위치</th><th>내용</th></tr></thead>
+            <tbody>
+              <tr><td><span class="ts">00:00</span></td><td>발표자 소개</td></tr>
+              <tr><td><span class="ts">00:30</span></td><td>체스: 컴퓨터가 사람을 이긴 이유</td></tr>
+              <tr><td><span class="ts">01:00</span></td><td>결정 공간 탐색</td></tr>
+              <tr><td><span class="ts">01:20</span></td><td>잘 정의된 문제: 체스와 수학</td></tr>
+              <tr><td><span class="ts">02:00</span></td><td>엔지니어링: 한 갈래에서 세 갈래로</td></tr>
+              <tr><td><span class="ts">02:40</span></td><td>최전선: 에이전트 팀</td></tr>
+              <tr><td><span class="ts">03:00</span></td><td>탐색할 현실적인 세계가 필요하다</td></tr>
+              <tr><td><span class="ts">03:10</span></td><td>소프트웨어 팩토리와 낡는 PR</td></tr>
+              <tr><td><span class="ts">04:00</span></td><td>검증을 머지 뒤로</td></tr>
+              <tr><td><span class="ts">04:10</span></td><td>단위 테스트 대신 현실 복제</td></tr>
+              <tr><td><span class="ts">04:40</span></td><td>Databricks 데이터 파이프라인</td></tr>
+              <tr><td><span class="ts">05:10</span></td><td>프로덕션에서 바로 시험하기 어려운 이유</td></tr>
+              <tr><td><span class="ts">05:30</span></td><td>데이터 플랫폼 통째 분기</td></tr>
+              <tr><td><span class="ts">06:10</span></td><td>가설 10개 동시 조사</td></tr>
+              <tr><td><span class="ts">06:20</span></td><td>AI 보조에서 완전 자동으로</td></tr>
+              <tr><td><span class="ts">06:50</span></td><td>Neon 기반 에이전트 플랫폼</td></tr>
+              <tr><td><span class="ts">07:10</span></td><td>에이전트 기본 요소를 모두 분기 가능하게</td></tr>
+              <tr><td><span class="ts">07:40</span></td><td>대화 상태 분기</td></tr>
+              <tr><td><span class="ts">08:10</span></td><td>메모리: 형식 없는 데이터베이스</td></tr>
+              <tr><td><span class="ts">09:00</span></td><td>밤사이 메모리 정리</td></tr>
+              <tr><td><span class="ts">09:30</span></td><td>새 기억의 제안과 분기</td></tr>
+              <tr><td><span class="ts">10:20</span></td><td>동적 계획법 비유</td></tr>
+              <tr><td><span class="ts">10:40</span></td><td>Neon의 분기 원리</td></tr>
+              <tr><td><span class="ts">11:10</span></td><td>파일 시스템과 에이전트의 메모</td></tr>
+              <tr><td><span class="ts">12:10</span></td><td>분기형 샌드박스</td></tr>
+              <tr><td><span class="ts">12:30</span></td><td>로컬 캐시와 원격 동기화</td></tr>
+              <tr><td><span class="ts">13:00</span></td><td>작업 상태 전체 분기, 소프트웨어도 분기</td></tr>
+              <tr><td><span class="ts">13:30</span></td><td>보안: 에이전트가 만든 취약점은 에이전트가 감시</td></tr>
+              <tr><td><span class="ts">14:20</span></td><td>보안 사고 조사 흐름</td></tr>
+              <tr><td><span class="ts">15:00</span></td><td>두 갈래 가설과 격리된 세계</td></tr>
+              <tr><td><span class="ts">15:40</span></td><td>루프와 검증, Karpathy 인용</td></tr>
+              <tr><td><span class="ts">16:00</span></td><td>승인 계층 문제</td></tr>
+              <tr><td><span class="ts">16:20</span></td><td>결론: 분기할 수 있는 인프라</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+    </div>
+
+    <footer class="end">
+      <span>같은 폴더의 다른 노트는 ai-engineer-digest/notes 에 있다</span>
+    </footer>
+  </main>
+</div>
+
+<script>
+// Remember checklist state per viewer; page works without storage.
+document.querySelectorAll('.checklist input[type="checkbox"]').forEach(box => {
+  const key = '1KedACPCONk:' + box.id;
+  try { box.checked = localStorage.getItem(key) === '1'; } catch (e) {}
+  box.addEventListener('change', () => {
+    try { localStorage.setItem(key, box.checked ? '1' : '0'); } catch (e) {}
+  });
+});
+</script>
+</body>
+</html>
