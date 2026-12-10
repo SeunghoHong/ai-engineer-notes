@@ -1,0 +1,728 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>관리형 에이전트 노트</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: one reading column (~68ch); on wide screens a sticky contents rail sits to its left */
+:root {
+  --bg: #F4F6F7;
+  --surface: #FFFFFF;
+  --ink: #17212B;
+  --muted: #586571;
+  --line: #D9E0E4;
+  --accent: #0B6B76;
+  --accent-soft: #DFEFF0;
+  --code-bg: #ECF0F2;
+  --bar-context: #A9B5BD;
+  --crit: #AF241C; --crit-bg: #FADFDC;
+  --font-display: "Gowun Batang", "AppleMyungjo", "Nanum Myeongjo", serif;
+  --font-body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --step--1: 0.875rem;
+  --step-0: 1rem;
+  --step-1: 1.2rem;
+  --step-2: 1.5rem;
+  --step-3: 2.1rem;
+  --radius: 8px;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0F151A; --surface: #161F26; --ink: #E3E9ED; --muted: #98A6B0; --line: #2A3640;
+    --accent: #5CC2CC; --accent-soft: #143238; --code-bg: #1B262E;
+    --bar-context: #4E5D68;
+    --crit: #FF8B82; --crit-bg: #3F1F1D;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0F151A; --surface: #161F26; --ink: #E3E9ED; --muted: #98A6B0; --line: #2A3640;
+  --accent: #5CC2CC; --accent-soft: #143238; --code-bg: #1B262E;
+  --bar-context: #4E5D68;
+  --crit: #FF8B82; --crit-bg: #3F1F1D;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: var(--step-0);
+  line-height: 1.75;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+.page {
+  max-width: 72rem;
+  margin: 0 auto;
+  padding-inline: 16px;
+  padding-block: 40px 80px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 40px;
+}
+@media (min-width: 1080px) {
+  .page { grid-template-columns: 220px minmax(0, 46rem); justify-content: center; gap: 56px; }
+}
+
+/* ---------- contents rail ---------- */
+.toc { font-size: var(--step--1); }
+.toc h2 {
+  font-family: var(--font-body); font-size: 0.75rem; font-weight: 600;
+  letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin: 0 0 8px;
+}
+.toc ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; counter-reset: toc; }
+.toc li { counter-increment: toc; }
+.toc a {
+  display: grid; grid-template-columns: 2ch 1fr; gap: 8px;
+  padding: 4px 8px; border-radius: 6px; color: var(--ink); text-decoration: none;
+}
+.toc a::before { content: counter(toc); color: var(--muted); font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.toc a:hover { background: var(--accent-soft); }
+.toc a:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+@media (min-width: 1080px) {
+  .toc { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 24px); align-self: start; max-height: calc(100vh - 48px); overflow-y: auto; }
+}
+@media (max-width: 1079px) {
+  .toc { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); padding: 16px; }
+  .toc ol { grid-template-columns: repeat(auto-fill, minmax(min(12rem, 100%), 1fr)); }
+}
+
+/* ---------- type ---------- */
+main { min-width: 0; }
+h1, h2, h3 { font-family: var(--font-display); font-weight: 700; line-height: 1.35; text-wrap: balance; margin: 0; }
+h1 { font-size: var(--step-3); letter-spacing: -0.01em; }
+h2 { font-size: var(--step-2); }
+h3 { font-size: var(--step-1); }
+p { margin: 0; max-width: 68ch; }
+a { color: var(--accent); text-underline-offset: 3px; }
+a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 2px; }
+strong { font-weight: 600; }
+code {
+  font-family: var(--font-mono); font-size: 0.9em;
+  background: var(--code-bg); padding: 1px 5px; border-radius: 4px;
+}
+.eyebrow { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.ts {
+  font-family: var(--font-mono); font-size: 0.8rem; font-weight: 500; color: var(--accent);
+  background: var(--accent-soft); padding: 1px 6px; border-radius: 4px; white-space: nowrap;
+  vertical-align: middle; font-variant-numeric: tabular-nums;
+}
+.en { font-family: var(--font-mono); font-size: max(0.82em, 12px); color: var(--muted); }
+.muted { color: var(--muted); }
+.note { font-size: var(--step--1); color: var(--muted); }
+
+/* ---------- sections ---------- */
+.flow { display: grid; gap: 16px; }
+section { display: grid; gap: 16px; padding-top: 40px; scroll-margin-top: 16px; }
+section + section { border-top: 1px solid var(--line); }
+section > header { display: grid; gap: 6px; }
+section > header .num { font-family: var(--font-mono); font-size: var(--step--1); color: var(--muted); }
+ul.plain, ol.plain { margin: 0; padding-left: 1.3em; display: grid; gap: 6px; max-width: 68ch; }
+
+/* ---------- hero ---------- */
+.hero { display: grid; gap: 16px; padding-bottom: 8px; }
+.hero .lead { font-size: var(--step-1); line-height: 1.6; }
+.source { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: var(--step--1); color: var(--muted); }
+
+.summary {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 20px; display: grid; gap: 12px;
+}
+.summary ol { margin: 0; padding-left: 1.3em; display: grid; gap: 8px; }
+
+/* ---------- bar charts ---------- */
+figure { margin: 0; }
+.chart {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 16px 20px; display: grid; gap: 14px; min-width: 0;
+}
+.chart .chart-title { font-weight: 600; font-size: var(--step--1); }
+.chart .rows { display: grid; gap: 12px; }
+.chart .row { display: grid; gap: 4px; }
+.chart .row-head { display: flex; justify-content: space-between; gap: 12px; font-size: var(--step--1); }
+.chart .row-head .val { font-family: var(--font-mono); font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.chart .track { position: relative; height: 14px; }
+.chart .fill {
+  position: absolute; left: 0; top: 0; bottom: 0; border-radius: 0 4px 4px 0;
+  background: var(--bar-context);
+}
+.chart .fill.key { background: var(--accent); }
+.chart .fill:hover { filter: brightness(1.08); }
+.chart .baseline {
+  position: absolute; top: -4px; bottom: -4px; width: 0; border-left: 2px dashed var(--muted);
+}
+.chart .axis { display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); border-top: 1px solid var(--line); padding-top: 4px; }
+.chart .caption { font-size: 0.8rem; color: var(--muted); }
+
+/* ---------- cards ---------- */
+.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr)); gap: 12px; }
+.card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 16px; display: grid; gap: 8px; align-content: start; min-width: 0;
+}
+.card .tag { font-family: var(--font-mono); font-weight: 500; font-size: var(--step--1); color: var(--muted); }
+.card ul { margin: 0; padding-left: 1.2em; display: grid; gap: 4px; }
+.card .verdict { font-size: var(--step--1); border-top: 1px solid var(--line); padding-top: 8px; }
+.card .verdict b { color: var(--accent); font-weight: 600; }
+
+/* ---------- tables ---------- */
+.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: var(--step--1); line-height: 1.6; }
+th, td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+tr:last-child td { border-bottom: 0; }
+th { font-weight: 600; color: var(--muted); background: var(--code-bg); white-space: nowrap; }
+td:first-child { font-weight: 600; }
+
+/* ---------- callouts ---------- */
+.callout {
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); background: var(--accent-soft);
+  padding: 12px 16px; border-radius: var(--radius); display: grid; gap: 6px; max-width: 68ch;
+}
+.callout.warn { border-color: color-mix(in srgb, var(--crit) 35%, transparent); background: var(--crit-bg); }
+.callout .title { font-weight: 600; }
+
+/* ---------- shift diagram ---------- */
+.shift { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 12px; align-items: stretch; }
+.shift > div { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; display: grid; gap: 6px; align-content: start; min-width: 0; }
+.shift > div.to { border-color: var(--accent); }
+.shift .arrow { align-self: center; color: var(--muted); font-size: 1.4rem; }
+.shift .tag { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); letter-spacing: 0.04em; }
+.shift .to .tag { color: var(--accent); }
+@media (max-width: 560px) {
+  .shift { grid-template-columns: minmax(0, 1fr); }
+  .shift .arrow { justify-self: center; transform: rotate(90deg); }
+}
+
+/* ---------- quote ---------- */
+blockquote {
+  margin: 0; padding: 4px 0 4px 20px; border-left: 1px solid var(--line); max-width: 68ch;
+  font-family: var(--font-display); font-size: var(--step-1); line-height: 1.6;
+}
+blockquote cite { display: block; margin-top: 6px; font-family: var(--font-body); font-size: var(--step--1); font-style: normal; color: var(--muted); }
+
+/* ---------- quiz ---------- */
+.quiz { display: grid; gap: 8px; }
+details { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+summary { cursor: pointer; padding: 12px 16px; font-weight: 500; list-style: none; display: grid; grid-template-columns: 2.5rem minmax(0, 1fr); gap: 4px; }
+summary::-webkit-details-marker { display: none; }
+summary .qn { font-family: var(--font-mono); color: var(--accent); }
+summary:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: var(--radius); }
+details[open] summary { border-bottom: 1px solid var(--line); }
+details .answer { padding: 12px 16px 14px calc(16px + 2.5rem + 4px); }
+@media (max-width: 480px) { details .answer { padding-left: 16px; } }
+
+/* ---------- checklist ---------- */
+.checklist { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.checklist label { display: grid; grid-template-columns: 1.25rem minmax(0, 1fr); gap: 10px; align-items: start; padding: 10px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); cursor: pointer; }
+.checklist input { margin: 5px 0 0; accent-color: var(--accent); width: 1rem; height: 1rem; }
+.checklist input:checked + span { color: var(--muted); text-decoration: line-through; }
+.checklist .how { display: block; font-size: var(--step--1); color: var(--muted); text-decoration: none; }
+
+footer.end { padding-top: 40px; border-top: 1px solid var(--line); margin-top: 40px; display: grid; gap: 8px; font-size: var(--step--1); color: var(--muted); }
+</style>
+</head>
+<body>
+<nav style="max-width:72rem;margin:0 auto;padding:16px 16px 0;font-size:0.9375rem"><a href="../index.html">전체 노트 목록</a></nav>
+<div class="page">
+
+  <nav class="toc" aria-label="목차">
+    <h2>목차</h2>
+    <ol>
+      <li><a href="#what">관리형 에이전트란</a></li>
+      <li><a href="#steps">워크숍의 네 단계</a></li>
+      <li><a href="#request">API 호출 하나 뒤에서 도는 것</a></li>
+      <li><a href="#state">대화 상태와 머신 상태</a></li>
+      <li><a href="#setup">준비물: API 키와 OAuth 앱</a></li>
+      <li><a href="#prompts">코드 대신 프롬프트로</a></li>
+      <li><a href="#custom">나만의 에이전트 정의하기</a></li>
+      <li><a href="#qa">질의응답: 비용, 관측, 규모</a></li>
+      <li><a href="#tokens">토큰은 샌드박스에 두지 않는다</a></li>
+      <li><a href="#credentials">Credentials API와 egress 프록시</a></li>
+      <li><a href="#mcp">MCP 서버와 GitHub 로그인 흐름</a></li>
+      <li><a href="#missing">아직 직접 해야 하는 것</a></li>
+      <li><a href="#wrap">발표자의 정리</a></li>
+      <li><a href="#recap">핵심 정리</a></li>
+      <li><a href="#quiz">점검 퀴즈</a></li>
+      <li><a href="#apply">내 팀에 적용하기</a></li>
+      <li><a href="#glossary">용어 정리</a></li>
+      <li><a href="#timeline">영상 타임라인</a></li>
+    </ol>
+  </nav>
+
+  <main>
+    <header class="hero">
+      <span class="eyebrow">학습 노트 · AI Engineer 워크숍 · 2026-12-09 · 40분 · 영어 발표 한글 정리</span>
+      <h1>토큰을 샌드박스 밖에 두는 원격 에이전트</h1>
+      <p class="lead">Gemini 관리형 에이전트는 API 호출 하나로 원격 샌드박스와 에이전트 루프를 빌려준다. 이 워크숍의 핵심은 GitHub 토큰 같은 비밀 값을 샌드박스에 넣지 않는 Credentials API다. 진짜 값은 밖에 두고, 밖으로 나가는 요청을 지키는 프록시가 허용된 곳에만 끼워 넣는다.</p>
+      <div class="source">
+        <span>원본 영상: <a href="https://www.youtube.com/watch?v=8y9S9nh60zQ" target="_blank" rel="noopener">AFK Engineering (Part 2): Gemini Managed Agents</a></span>
+        <span>발표: Philipp Schmid (Google DeepMind)</span>
+      </div>
+      <p class="note">영어 발표의 자동 자막을 바탕으로 한글로 정리했다. 기능 설명과 수치는 모두 발표자가 말한 것이고 공식 문서와 따로 대조하지 않았다. 자막에서 뭉개진 이름 중 확실한 것(Antigravity, AGENTS.md, 콜백 경로)은 바로잡았다. 모델 이름 "Carbon"과 "3.8 Flash"는 확실하지 않아 들린 대로 적고 (추정)을 붙였다. 실습 진행 안내는 짧게 줄였다. <span class="ts">mm:ss</span>는 영상 위치다.</p>
+    </header>
+
+    <div class="summary" style="margin-top:24px">
+      <span class="eyebrow">3분 요약</span>
+      <ol>
+        <li><strong>관리형 에이전트는 Antigravity 하네스를 API로 쓰는 원격 에이전트다.</strong> 요청 하나를 보내면 원격 샌드박스가 생기고, 에이전트 루프가 서버에서 끝까지 돈다.</li>
+        <li>검색, 코드 실행, 파일 도구가 기본으로 들어 있다. 컨텍스트가 차면 <strong>자동으로 압축</strong>하고, 결과 파일은 Environments API로 내려받는다.</li>
+        <li><strong>대화 상태와 머신 상태를 나눈다.</strong> 환경 ID 하나로 같은 샌드박스를 나중 요청이나 다른 에이전트와 함께 쓴다.</li>
+        <li>내 에이전트는 ID, 모델, 시스템 지시문, 도구, AGENTS.md와 스킬을 넣은 환경으로 정의한다. <strong>로컬에서 쓰던 스킬을 그대로 올린다.</strong></li>
+        <li>토큰을 샌드박스에 평문으로 두면 <strong>"환경 변수 다 보여 줘" 한 줄로 샌다.</strong></li>
+        <li>Credentials API는 에이전트에게 <strong>더미 값만 준다.</strong> egress 프록시가 허용 도메인으로 가는 요청에만 진짜 값을 끼운다. 그래서 인젝션으로 빼낼 수 없고, 토큰을 바꿔도 에이전트는 그대로다.</li>
+        <li>MCP 서버 호출에도 같은 방식이 적용된다. 다만 <strong>OAuth 중개, 에이전트 신원, 기본 트레이스는 아직 직접 챙겨야 한다.</strong></li>
+      </ol>
+    </div>
+
+    <div class="flow">
+
+      <!-- 1 -->
+      <section id="what">
+        <header><span class="num">01</span><h2>관리형 에이전트란 <span class="ts">00:00</span></h2></header>
+        <p>이 영상은 두 부로 나뉜 워크숍의 2부다. 1부에서는 Ivan이 구글의 에이전트 IDE인 Antigravity를 보여 줬다.</p>
+        <p>Antigravity는 구글이 공통으로 쓰는 에이전트 하네스<span class="en">agent harness</span>다. 하네스는 모델을 감싸 도구, 실행 순서, 규칙을 정해 주는 실행 틀이다.</p>
+        <p>Gemini API 팀은 이 하네스를 API로 쓸 수 있게 <strong>Gemini 관리형 에이전트</strong><span class="en">Gemini Managed Agents</span>를 내놨다. 원격 에이전트<span class="en">remote agent</span>와 같은 개념이다. Gemini가 Antigravity 하네스를 쓰고, 일할 샌드박스는 구글이 관리한다.</p>
+        <p>IDE 안에서 쓸 때보다 통제할 수 있는 것이 많다.</p>
+        <ul class="plain">
+          <li>직접 만든 함수를 도구로 넣을 수 있다</li>
+          <li>쓸 모델을 고를 수 있다</li>
+          <li>내 애플리케이션 안에 에이전트로 넣을 수 있다</li>
+        </ul>
+
+        <h3>이번 워크숍에서 만드는 것 <span class="ts">00:50</span></h3>
+        <p>GitHub 계정으로 로그인하는 간단한 채팅 화면이 있다. 화면 코드는 워크숍 저장소에 이미 들어 있다. 만드는 것은 그 뒤에서 일할 GitHub PR 에이전트다.</p>
+        <ul class="plain">
+          <li>GitHub MCP 서버에 연결된다. 자격 증명은 안전하게 넘긴다</li>
+          <li>PR 리뷰 스킬과 전용 시스템 지시문을 가진다</li>
+          <li>자기만의 샌드박스에서 bash 명령과 MCP 서버를 실행한다</li>
+        </ul>
+        <p>이 모든 것이 <strong>API 호출 하나</strong>로 돈다. 모델에 요청 하나를 보내는 것과 다르다. 요청 하나가 에이전트 전체를 움직인다.</p>
+
+        <h3>왜 자격 증명이 핵심인가 <span class="ts">01:50</span></h3>
+        <p>발표자가 에이전트를 만들며 본 가장 어려운 부분은 외부 서비스의 자격 증명<span class="en">credentials</span>이다. 내 컴퓨터에서는 쉽다. 환경 변수를 두거나 OAuth로 로그인하면 된다.</p>
+        <p>프로덕션으로 옮기면 달라진다. 자격 증명을 파일에 그대로 두면 프롬프트로 쉽게 빼낼<span class="en">exfiltrate</span> 수 있다. 그래서 이번 워크숍은 Credentials API를 중심에 둔다.</p>
+        <p>쓰임새는 코딩만이 아니다. <span class="ts">02:40</span> 발표자는 지식 작업, 이미지와 문서 처리에 쓰는 고객도 많다고 했다. 모델 호출 한 번으로 끝나지 않고, 계산 환경이 있으면 훨씬 잘하는 일들이다.</p>
+        <p class="note">발표자는 Google DeepMind 소속이고 자기 회사 제품을 소개한다. 기능 평가와 보안 설명은 그 점을 감안해 읽자.</p>
+      </section>
+
+      <!-- 2 -->
+      <section id="steps">
+        <header><span class="num">02</span><h2>워크숍의 네 단계 <span class="ts">03:50</span></h2></header>
+        <ol class="plain">
+          <li>관리형 에이전트에 요청을 보낸다</li>
+          <li>스킬, 시스템 지시문, MCP 서버를 붙인다</li>
+          <li>자격 증명을 안전하게 넣는다. "안전하게"가 무슨 뜻인지도 본다</li>
+          <li>만든 에이전트를 준비된 채팅 화면에 연결한다</li>
+        </ol>
+        <p>워크숍 저장소에는 화면 코드와 함께 관리형 에이전트용 스킬이 들어 있다. 관리형 에이전트를 처음 쓴다면 이 스킬부터 보라고 발표자는 권한다.</p>
+        <p>저장소를 Antigravity로 열면 에이전트가 <code>.agents</code> 폴더를 읽어 이 스킬을 바로 쓴다. <span class="ts">04:30</span> 발표자는 "어떤 스킬을 쓸 수 있어?"라고 물어 이를 확인했다. 그 뒤로는 새 모델 Carbon(추정)과 이 스킬로 원격 에이전트를 만든다.</p>
+      </section>
+
+      <!-- 3 -->
+      <section id="request">
+        <header><span class="num">03</span><h2>API 호출 하나 뒤에서 도는 것 <span class="ts">05:00</span></h2></header>
+        <p>관리형 에이전트는 Gemini API 안에 들어간 원격 에이전트다. 요청을 하나 보내면, 지정한 환경<span class="en">environment</span>에 따라 원격 샌드박스가 생긴다.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>항목</th><th>발표에서 말한 내용</th></tr></thead>
+            <tbody>
+              <tr><td>샌드박스 <span class="ts">05:20</span></td><td>Ubuntu, vCPU 4개, 메모리 16GB</td></tr>
+              <tr><td>파일로 제어</td><td>환경에 스킬을 넣으면 하네스가 자동으로 읽는다. 스크립트와 AGENTS.md 파일도 모델이 바로 쓴다</td></tr>
+              <tr><td>서버 쪽 루프 <span class="ts">05:40</span></td><td>모델이 환경 안의 도구를 부르면, 일이 끝날 때까지 서버에서 모델과 환경이 주고받는다. 끝나면 결과를 내 쪽 API로 돌려준다</td></tr>
+              <tr><td>기본 도구 <span class="ts">06:30</span></td><td>Google 검색, 코드 실행, 파일 시스템 도구. 따로 정의하지 않아도 된다. 직접 정의하거나 덮어쓸 수도 있다</td></tr>
+              <tr><td>자동 압축 <span class="ts">06:40</span></td><td>컨텍스트 한도를 넘기 전에 지금까지의 내용을 요약해 줄이고 계속 일한다. 사용자가 바꿀 것은 없다</td></tr>
+              <tr><td>Environments API <span class="ts">06:50</span></td><td>호출이 끝난 뒤 샌드박스에서 만든 파일(아티팩트)을 내려받는다</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>요청에 들어가는 것 <span class="ts">06:00</span></h3>
+        <p>요청은 Interactions API로 보낸다. 시연에서 넣은 항목은 다섯 가지다.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>항목</th><th>시연에서 넣은 값</th></tr></thead>
+            <tbody>
+              <tr><td>agent</td><td>Antigravity preview 에이전트. 지금 제공되는 기본 에이전트다</td></tr>
+              <tr><td>agent config</td><td>쓸 모델. 시연에서는 Gemini 4 Carbon(추정)</td></tr>
+              <tr><td>environment</td><td>remote. 원격 샌드박스에서 실행한다</td></tr>
+              <tr><td>stream</td><td>켠다. 진행 과정을 실시간으로 받는다</td></tr>
+              <tr><td>input</td><td>에이전트가 할 일</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>발표자는 이것을 이렇게 요약한다. <strong>Antigravity IDE에서 하던 일을, 인프라를 관리하지 않고 코드로 부르는 인터페이스</strong>다.</p>
+      </section>
+
+      <!-- 4 -->
+      <section id="state">
+        <header><span class="num">04</span><h2>대화 상태와 머신 상태 <span class="ts">07:10</span></h2></header>
+        <p>Gemini API는 상태를 두 가지로 나눈다. 모델이 본 맥락과, 샌드박스 안의 맥락을 따로 둔다.</p>
+        <div class="pair">
+          <div class="card">
+            <span class="tag">대화 상태 · interaction state</span>
+            <p>모델이 주고받은 대화 맥락이다. 상호작용마다 따로 있다. 모델이 이전 작업을 쉽게 이어 가게 한다.</p>
+          </div>
+          <div class="card">
+            <span class="tag">머신 상태 · environment state</span>
+            <p>샌드박스 안의 파일과 실행 결과다. 여러 에이전트와 서브에이전트가 함께 쓸 수 있다.</p>
+            <p class="verdict">한 에이전트가 환경에 쓴 파일을 <b>다른 에이전트가 이어서 쓴다.</b></p>
+          </div>
+        </div>
+        <p>나누는 이유는 간단하다. 환경을 API 호출 하나에 묶어 두면, 다른 에이전트가 그 결과를 이어받을 수 없다.</p>
+        <p>두 상태는 API 호출 안에서 참조로 다룬다. 첫 요청을 보내면 <strong>환경 ID</strong>를 돌려받는다. 이 ID를 훨씬 나중의 요청이나 다른 Gemini 호출에 넣으면 같은 샌드박스에서 이어 일한다.</p>
+      </section>
+
+      <!-- 5 -->
+      <section id="setup">
+        <header><span class="num">05</span><h2>준비물: API 키와 OAuth 앱 <span class="ts">09:10</span></h2></header>
+        <p>따라 하려면 세 가지가 필요하다. 워크숍 저장소, Gemini API 키, GitHub OAuth 앱이다. 진행자들도 OAuth 앱 만들기가 가장 번거로운 부분이라고 했다.</p>
+        <ol class="plain">
+          <li>워크숍 저장소를 클론한다.</li>
+          <li>Google AI Studio(<code>ai.dev</code>)의 API 키 메뉴에서 키를 복사한다.</li>
+          <li>저장소의 <code>.env</code> 파일에 넣는다. <code>.env.example</code>이 견본이다.</li>
+          <li>GitHub의 Settings → Developer settings → OAuth Apps(<code>github.com/settings/developers</code>)에서 새 OAuth 앱을 만든다. <span class="ts">11:50</span> 개인 GitHub 계정으로 만든다.</li>
+          <li>이름은 아무거나 쓴다. Homepage URL은 앱을 띄울 주소인 <code>http://localhost:3000</code>이다.</li>
+          <li>콜백 URL은 <code>http://localhost:3000/auth/github/callback</code>이다. <span class="ts">14:10</span> 모르겠으면 Antigravity에게 물어보면 된다.</li>
+          <li>등록하면 클라이언트 ID가 나온다. 클라이언트 시크릿은 새로 만든다.</li>
+          <li>두 값도 <code>.env</code>에 넣는다. <span class="ts">15:10</span> 결국 <code>.env</code>에는 Gemini API 키 하나와 GitHub 값 두 개가 들어간다.</li>
+        </ol>
+        <p class="note">자막에는 콜백 경로가 "off/github/callback"으로 적혀 있다. GitHub OAuth 콜백이라는 맥락상 auth의 오인식이라 고쳤다.</p>
+        <div class="callout warn">
+          <span class="title">비밀 값을 에이전트 채팅에 붙여 넣지 않는다 <span class="ts">17:00</span></span>
+          <span>시연에서 발표자는 Antigravity에게 클라이언트 ID와 시크릿을 주며 <code>.env</code>를 고쳐 달라고 했다. 원래는 시크릿을 이렇게 넘기면 안 되고, 끝나면 지우겠다고 덧붙였다. 청중 질문에 진행자들은 이렇게 답했다. 자리표시자<span class="en">placeholder</span>만 넣게 하고 값은 직접 넣는 방법이 있다. 위험을 얼마나 감수할지에 달렸지만, 보통은 <code>.env</code> 파일을 편집기로 직접 고친다.</span>
+        </div>
+      </section>
+
+      <!-- 6 -->
+      <section id="prompts">
+        <header><span class="num">06</span><h2>코드 대신 프롬프트로 <span class="ts">18:20</span></h2></header>
+        <p>저장소에는 슬라이드와 같은 프롬프트를 모은 파일(<code>prompts.md</code>, 추정)이 있다. 발표자는 지난 6~12개월 사이 코딩이 크게 바뀌어 이제 코드를 직접 쓰지 않는다고 말한다. 그래서 코드 대신 프롬프트를 보여 준다.</p>
+        <p>첫 프롬프트는 Antigravity에게 방금 만든 API 키로 관리형 에이전트에 첫 요청을 보내게 한다. 앞에서 화면으로 보여 준 것과 같은 요청이다. 최신 PR을 가져와 GitHub MCP 서버로 피드백을 남기는 일이다.</p>
+        <ol class="plain">
+          <li>Antigravity가 저장소의 스킬을 읽는다.</li>
+          <li>스킬을 바탕으로 TypeScript 스크립트를 쓴다.</li>
+          <li>스크립트가 Interactions API에 요청을 보내고 interaction ID를 받는다.</li>
+          <li>원격 에이전트의 행동이 스트림으로 보인다. 저장소가 GitHub에 있는지 확인하고, 일부를 복사하고, 파일을 살펴본다.</li>
+        </ol>
+        <p>새 Antigravity는 이 작업을 <strong>백그라운드 작업</strong>으로 돌린다. <span class="ts">19:30</span> 옆 창에서 진행을 보면서 다른 프롬프트를 계속 보낼 수 있다. 발표자는 이때 Carbon 대신 3.8 Flash(추정)를 썼다.</p>
+        <div class="callout">
+          <span class="title">에이전트가 에이전트를 부른다 <span class="ts">20:40</span></span>
+          <span>로컬 에이전트가 원격 에이전트를 부르고, 원격 에이전트는 샌드박스에서 돈다. 발표자도 중첩이 많아 실제로 이렇게 쓸 일은 드물다고 인정한다. 이 단계의 목적은 원격 요청이 되는지 확인하는 것이다.</span>
+        </div>
+      </section>
+
+      <!-- 7 -->
+      <section id="custom">
+        <header><span class="num">07</span><h2>나만의 에이전트 정의하기 <span class="ts">21:00</span></h2></header>
+        <p>앞에서는 기본 제공 에이전트를 불렀다. 에이전트를 직접 만들면 ID를 내가 정한다. 그 뒤로는 같은 API에서 기본 에이전트 ID 자리에 내 ID만 넣어 부른다.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>정의 항목</th><th>하는 일</th></tr></thead>
+            <tbody>
+              <tr><td>ID</td><td>내가 정한 이름. 시연에서는 PR 리뷰어</td></tr>
+              <tr><td>기반 에이전트</td><td>Base agent. 밑에서 도는 하네스</td></tr>
+              <tr><td>agent config</td><td>쓸 모델</td></tr>
+              <tr><td>시스템 지시문</td><td>System instruction. 에이전트의 역할과 맥락</td></tr>
+              <tr><td>도구</td><td>쓸 도구. MCP 서버도 여기에 정의한다</td></tr>
+              <tr><td>환경 미리 구성</td><td>AGENTS.md 파일을 직접 넣거나 올린다. 스킬도 올린다</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>로컬 코딩 환경에서 쓰던 스킬을 <strong>그대로 올려</strong> 원격 에이전트에서 쓸 수 있다.</p>
+
+        <h3>환경이 파일을 읽는 방식 <span class="ts">22:10</span></h3>
+        <ul class="plain">
+          <li>관리형 에이전트 환경은 Antigravity IDE처럼 <code>.agents</code> 폴더를 읽는다.</li>
+          <li>AGENTS.md는 <strong>모든 요청에 항상 들어간다.</strong> 그래서 무엇을 넣을지 조심하라고 발표자는 말한다.</li>
+          <li>스킬은 이름과 설명만 시스템 지시문에 들어간다. 모델은 이것을 보고 언제 어떤 스킬을 쓸지 고른다.</li>
+          <li>쓰기로 하면 그때 스킬 본문을 읽는다. CLI 에이전트와 같은 방식이다.</li>
+        </ul>
+
+        <h3>PR 에이전트로 바꾸기 <span class="ts">23:00</span></h3>
+        <p>다음 프롬프트는 이 에이전트를 PR 에이전트로 바꾼다. PR을 어떻게 다룰지 적은 AGENTS.md와 PR 리뷰 스킬을 붙인다.</p>
+        <p>발표자는 즉석에서 만든 스킬은 엉성할 거라고 인정한다. 이미 쓰는 PR 리뷰 스킬이나 커뮤니티 스킬을 써도 된다. 이 단계의 목표는 스킬의 품질이 아니다. <strong>에이전트가 스킬을 받고, 요청을 처리할 때 실제로 쓰는지</strong> 확인하는 것이다.</p>
+      </section>
+
+      <!-- 8 -->
+      <section id="qa">
+        <header><span class="num">08</span><h2>질의응답: 비용, 관측, 규모 <span class="ts">24:40</span></h2></header>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>질문</th><th>발표자의 답</th></tr></thead>
+            <tbody>
+              <tr><td>샌드박스 비용은? <span class="ts">24:40</span></td><td>미리보기 기간에는 무료다. 샌드박스는 에이전트 루프가 도는 동안만 켜지고 끝나면 멈춘다. 작업 중 쓴 모델 토큰 값만 낸다</td></tr>
+              <tr><td>요청 흐름을 볼 수 있나? <span class="ts">25:30</span></td><td>AI Studio에 관리형 에이전트용 기본 트레이스는 아직 없고 만드는 중이다. 스트림에 모든 단계가 나오니 LangSmith 같은 트레이싱 도구에 연결하면 된다</td></tr>
+              <tr><td>샌드박스 사양을 바꿀 수 있나? <span class="ts">26:10</span></td><td>기본 원격 환경은 사양이 고정이다. Google Cloud 쪽의 같은 API에서는 더 조절할 수 있을 거라고 했다. 환경 선택과 제어 기능을 준비 중이다</td></tr>
+              <tr><td>여러 인스턴스로 늘릴 수 있나? <span class="ts">26:50</span></td><td>환경 하나는 늘 인스턴스 하나다. 아래에 정리했다</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="note">샌드박스 사양 숫자가 엇갈린다. 05:20에서는 vCPU 4개와 메모리 16GB라고 했고, 26:20에서는 "8과 16GB"라고 했다. 자막만으로는 어느 쪽이 맞는지 알 수 없다.</p>
+
+        <h3>환경을 늘리는 방법 <span class="ts">26:50</span></h3>
+        <ul class="plain">
+          <li>environment를 <code>remote</code>로 지정하면 요청마다 새 환경이 생긴다. 수평 확장은 이렇게 한다.</li>
+          <li>환경 ID를 지정하면 그 환경에서 돈다. 이 환경은 여러 대로 늘어나지 않는다.</li>
+          <li>이유: 같은 환경이 여러 대로 늘어 각자 파일을 쓰면, 어느 쪽이 진짜인지 맞출 방법이 없다.</li>
+          <li>대신 여러 에이전트가 한 환경을 함께 쓸 수는 있다.</li>
+          <li>늘 같은 파일이 필요한 에이전트라면, 미리 구성한 <strong>템플릿 환경</strong>을 두고 요청마다 거기서 새 환경을 만든다. 모든 에이전트가 같은 스킬과 파일로 시작해 각자 새 것을 더한다.</li>
+          <li>남길 파일은 Environments API로 꺼내 다른 환경이나 템플릿을 갱신한다.</li>
+        </ul>
+      </section>
+
+      <!-- 9 -->
+      <section id="tokens">
+        <header><span class="num">09</span><h2>토큰은 샌드박스에 두지 않는다 <span class="ts">28:50</span></h2></header>
+        <p>발표자가 가장 중요하다고 한 부분이다.</p>
+        <p>API 키를 에이전트 채팅에 붙여 넣지 말아야 한다는 건 앞에서 나왔다. 더 중요한 건 <strong>샌드박스 안에 토큰을 두지 않는 것</strong>이다.</p>
+        <p>GitHub 토큰이나 다른 서비스의 API 키를 샌드박스에 평문 환경 변수로 넣었다고 하자. 사용자가 "환경 변수를 전부 보여 줘"라는 프롬프트 한 줄만 보내도 자격 증명이 모두 나간다.</p>
+        <div class="shift" aria-label="토큰을 두는 위치의 변화">
+          <div><span class="tag">평문 환경 변수</span><b>샌드박스 안에 진짜 토큰</b><span class="muted">에이전트가 값을 읽을 수 있다. 프롬프트 한 줄로 샌다</span></div>
+          <span class="arrow" aria-hidden="true">→</span>
+          <div class="to"><span class="tag">Credentials API</span><b>샌드박스 안에는 더미 값</b><span class="muted">진짜 값은 샌드박스 밖에 있다. 허용된 도메인으로 갈 때만 프록시가 바꿔 끼운다</span></div>
+        </div>
+      </section>
+
+      <!-- 10 -->
+      <section id="credentials">
+        <header><span class="num">10</span><h2>Credentials API와 egress 프록시 <span class="ts">29:30</span></h2></header>
+        <p>구글은 샌드박스를 직접 운영한다. 그래서 샌드박스를 드나드는 네트워크 트래픽을 모두 통제할 수 있다. Credentials API는 이 점을 이용한다.</p>
+        <p>핵심 부품은 egress 프록시<span class="en">egress proxy</span>다. 샌드박스에서 밖으로 나가는 요청이 모두 지나가는 중간 서버다.</p>
+        <ol class="plain">
+          <li>자격 증명을 미리 등록한다. 종류는 환경 변수, OAuth 설정, bearer 토큰이다.</li>
+          <li>자격 증명마다 네트워크 허용 목록<span class="en">allow list</span>을 정한다. 예를 들어 GitHub 토큰은 GitHub 주소에만 쓰게 한다.</li>
+          <li>에이전트는 같은 이름의 환경 변수를 받는다. 값은 진짜가 아닌 <strong>더미 토큰</strong>이다.</li>
+          <li>에이전트가 GitHub로 요청을 보내면 프록시가 알아챈다. 에이전트 설정에 이 도메인용 자격 증명이 있으니, 더미 값을 진짜 값으로 바꿔 내보낸다.</li>
+        </ol>
+        <div class="pair">
+          <div class="card">
+            <span class="tag">프롬프트 인젝션을 막는다 <span class="ts">30:40</span></span>
+            <p>"이 자격 증명을 이 주소로 보내라"는 악성 지시가 들어와도 소용없다. 허용 목록에 없는 주소로 가는 요청에는 프록시가 값을 바꿔 주지 않는다.</p>
+            <p class="verdict">에이전트 손에 있는 건 <b>더미 값뿐</b>이다. 토큰은 샌드박스 밖에 머문다.</p>
+          </div>
+          <div class="card">
+            <span class="tag">토큰 회전이 쉬워진다 <span class="ts">31:10</span></span>
+            <p>보안 규칙상 GitHub 토큰을 7일마다 바꿔야 한다고 하자. 에이전트 환경은 고칠 필요가 없다. 참조만 바꾸면 된다.</p>
+            <p class="verdict">에이전트는 늘 <b>참조 값</b>을 쓰고, 진짜 값은 프록시가 끼운다.</p>
+          </div>
+        </div>
+
+        <h3>API 모양 <span class="ts">31:40</span></h3>
+        <ul class="plain">
+          <li>자격 증명을 만들 때 ID, 종류, 믿을 수 있는 도메인을 정한다.</li>
+          <li>프록시는 사용자가 운영하지 않는다. 전부 관리형이다. <span class="ts">32:30</span></li>
+          <li>한 번 만든 자격 증명은 <strong>값을 다시 볼 수도, 고칠 수도 없다.</strong> <span class="ts">33:20</span> 만들고, 쓰고, 지울 수 있다. 바꾸려면 새로 만들어 그것을 쓴다.</li>
+          <li>앞의 토큰 회전도 결국 새 자격 증명을 만들고 참조를 바꾸는 일이다.</li>
+        </ul>
+        <p>자세한 내용은 Gemini API 문서의 에이전트 항목 아래 자격 증명 부분에 있다고 한다. <span class="ts">32:40</span> Atlassian 연동 예시, MCP 서버와 함께 쓰는 법, 만들기·목록 보기·회전 방법이 있다.</p>
+        <div class="callout">
+          <span class="title">덧붙임 (발표에 없는 보충)</span>
+          <span>이 방식이 지키는 것은 토큰의 <strong>값</strong>이다. 허용된 도메인 안에서 에이전트가 무엇을 하는지는 막지 못한다. 악성 지시를 받은 에이전트가 허용된 GitHub에 원치 않는 요청을 보낼 수는 있다. 그래서 토큰 권한은 여전히 필요한 만큼만 주는 편이 안전하다.</span>
+        </div>
+      </section>
+
+      <!-- 11 -->
+      <section id="mcp">
+        <header><span class="num">11</span><h2>MCP 서버와 GitHub 로그인 흐름 <span class="ts">31:50</span></h2></header>
+        <p>MCP 서버<span class="en">Model Context Protocol server</span>는 에이전트에게 외부 서비스의 도구를 내주는 서버다. 도구 목록에 원격 MCP 서버를 정의할 때 자격 증명을 참조할 수 있다.</p>
+        <p>모델이 그 MCP 서버의 도구를 부르면 요청이 egress 프록시를 지난다. 프록시는 GitHub MCP 서버용 자격 증명이 있다는 걸 보고 진짜 값을 넣어 보낸다. 모델은 올바른 결과를 받고, 토큰은 끝까지 보지 못한다.</p>
+
+        <h3>데모 앱의 로그인 흐름 <span class="ts">33:50</span></h3>
+        <ol class="plain">
+          <li>사용자가 채팅 화면의 "GitHub로 로그인" 버튼을 누른다.</li>
+          <li>앱이 OAuth 앱의 클라이언트 ID와 시크릿으로 GitHub에 요청한다.</li>
+          <li>GitHub가 사용자 토큰을 돌려준다.</li>
+          <li>앱이 이 토큰으로 Gemini Credentials API에 자격 증명을 만든다.</li>
+          <li>사용자가 프롬프트를 보내면, 관리형 에이전트가 GitHub MCP 서버의 도구를 쓰려 한다.</li>
+          <li>요청이 프록시를 지나며 더미 값이 진짜 토큰으로 바뀐다.</li>
+          <li>MCP 결과가 모델에 돌아오고, 에이전트는 일을 이어 간다.</li>
+        </ol>
+        <p>사용자에게는 버튼 하나다. 뒤에서는 GitHub 자격 증명이 걸린 원격 MCP 서버를 가진 관리형 에이전트가 준비된다. <strong>에이전트에게는 자격 증명이 한 번도 드러나지 않는다.</strong></p>
+      </section>
+
+      <!-- 12 -->
+      <section id="missing">
+        <header><span class="num">12</span><h2>아직 직접 해야 하는 것 <span class="ts">36:00</span></h2></header>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>질문</th><th>발표자의 답</th></tr></thead>
+            <tbody>
+              <tr><td>GitHub 말고 여러 시스템의 토큰을 받아 주는 중개 기능이 있나?</td><td>아직 없다. "연결" 버튼 하나로 OAuth를 처리해 주는 UI가 없다. OAuth 토큰이나 bearer 토큰은 직접 받아 자격 증명으로 등록한다. 데모의 콜백 처리도 워크숍 앱이 직접 한 것이다. AI Studio에 넣거나 Antigravity와 같은 기반을 쓰는 방안을 검토 중이다</td></tr>
+              <tr><td>에이전트 신원 서비스가 있나? <span class="ts">37:10</span></td><td>없다. 각 서비스가 주는 방식을 쓴다. GitHub는 에이전트용 신원을 따로 만들거나 내 계정을 쓴다. Google Workspace는 OAuth 자격 증명을 만들어 Credentials API에 저장한 뒤, MCP 서버나 CLI나 API로 쓴다</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 13 -->
+      <section id="wrap">
+        <header><span class="num">13</span><h2>발표자의 정리 <span class="ts">38:10</span></h2></header>
+        <ul class="plain">
+          <li>이번 파트는 프롬프트나 코딩보다 <strong>자격 증명 설정</strong>이 중심이었다.</li>
+          <li>관리형 에이전트는 원격 샌드박스를 준다. 로컬이나 다른 프로젝트에서 쓰던 스킬과 시스템 지시문을 그대로 쓴다.</li>
+          <li>가장 흥미로운 부분은 Credentials API다. API 키를 모델에 드러내지 않고 MCP 서버, API, 외부 앱을 에이전트에 붙일 수 있다.</li>
+          <li>자료는 Gemini API 문서와 워크숍 저장소에 있다. 저장소를 Antigravity로 열고 같이 따라가 달라고 하면 된다.</li>
+        </ul>
+      </section>
+
+      <!-- 14 -->
+      <section id="recap">
+        <header><span class="num">14</span><h2>핵심 정리</h2></header>
+        <ol class="plain">
+          <li>관리형 에이전트는 Antigravity 하네스를 Gemini API로 쓰는 원격 에이전트다. <strong>요청 하나</strong>가 샌드박스와 에이전트 루프를 함께 움직인다.</li>
+          <li>샌드박스는 Ubuntu 기반이고 파일로 제어한다. 환경에 넣은 스킬, 스크립트, AGENTS.md를 하네스가 알아서 읽는다.</li>
+          <li>검색, 코드 실행, 파일 도구가 기본이다. 컨텍스트가 차면 자동으로 압축한다.</li>
+          <li><strong>대화 상태와 머신 상태를 나눈다.</strong> 환경 ID로 같은 샌드박스를 나중 요청이나 다른 에이전트와 함께 쓴다.</li>
+          <li>내 에이전트는 ID, 기반 에이전트, 모델, 시스템 지시문, 도구, 미리 구성한 환경으로 정의한다.</li>
+          <li>AGENTS.md는 매 요청에 들어간다. 스킬은 이름과 설명만 먼저 들어가고, 본문은 쓸 때 읽는다.</li>
+          <li>환경 하나는 인스턴스 하나다. 늘리려면 템플릿 환경에서 요청마다 새 환경을 만든다.</li>
+          <li>토큰을 샌드박스에 평문으로 두면 <strong>프롬프트 한 줄로 샌다.</strong></li>
+          <li>Credentials API는 에이전트에게 더미 값을 준다. egress 프록시가 <strong>허용 도메인으로 가는 요청에만</strong> 진짜 값을 끼운다. 인젝션으로 빼낼 수 없고 회전도 쉽다.</li>
+          <li>MCP 서버 호출에도 같은 방식이 적용된다. OAuth 중개, 에이전트 신원, 기본 트레이스는 아직 직접 챙겨야 한다.</li>
+        </ol>
+      </section>
+
+      <!-- 15 -->
+      <section id="quiz">
+        <header><span class="num">15</span><h2>점검 퀴즈</h2><p class="muted">답을 먼저 떠올린 뒤 눌러서 확인한다.</p></header>
+        <div class="quiz">
+          <details><summary><span class="qn">Q1</span><span>관리형 에이전트가 Antigravity IDE보다 더 주는 통제권 세 가지는?</span></summary><div class="answer">직접 만든 함수를 도구로 넣기, 모델 고르기, 내 애플리케이션 안에 넣기.</div></details>
+          <details><summary><span class="qn">Q2</span><span>"서버 쪽 루프"란 무엇인가?</span></summary><div class="answer">모델이 환경 안의 도구를 부르면, 일이 끝날 때까지 서버에서 모델과 환경이 주고받는다. 내 쪽에는 끝난 결과가 돌아온다. 그래서 API 호출 하나로 에이전트 작업 전체가 돈다.</div></details>
+          <details><summary><span class="qn">Q3</span><span>시연의 기본 요청에 넣은 다섯 항목은?</span></summary><div class="answer">agent(Antigravity preview 에이전트), agent config(모델), environment(remote), stream, input(할 일).</div></details>
+          <details><summary><span class="qn">Q4</span><span>대화 상태와 머신 상태를 나누는 이유는?</span></summary><div class="answer">환경은 여러 에이전트와 서브에이전트가 함께 써야 한다. API 호출 하나에 묶이면 다른 에이전트가 결과를 이어받지 못한다. 환경 ID로 같은 샌드박스를 다시 쓴다.</div></details>
+          <details><summary><span class="qn">Q5</span><span>AGENTS.md와 스킬은 각각 컨텍스트에 어떻게 들어가나?</span></summary><div class="answer">AGENTS.md는 매 요청에 통째로 들어간다. 스킬은 이름과 설명만 시스템 지시문에 들어가고, 모델이 쓰기로 하면 그때 본문을 읽는다.</div></details>
+          <details><summary><span class="qn">Q6</span><span>환경 하나를 여러 대로 늘리지 않는 이유와 대안은?</span></summary><div class="answer">여러 복제본이 각자 파일을 쓰면 어느 쪽이 진짜인지 맞출 수 없다. 대안은 템플릿 환경을 두고 요청마다 새 환경을 만드는 것이다.</div></details>
+          <details><summary><span class="qn">Q7</span><span>토큰을 샌드박스에 평문 환경 변수로 넣으면 어떤 일이 생길 수 있나?</span></summary><div class="answer">"환경 변수를 전부 보여 줘" 같은 프롬프트 한 줄로 자격 증명이 모두 새어 나간다.</div></details>
+          <details><summary><span class="qn">Q8</span><span>Credentials API에서 에이전트가 받는 값은? 진짜 값은 언제 들어가나?</span></summary><div class="answer">에이전트는 더미 토큰을 받는다. 허용 목록에 있는 도메인으로 가는 요청이 egress 프록시를 지날 때 진짜 값으로 바뀐다.</div></details>
+          <details><summary><span class="qn">Q9</span><span>악성 프롬프트가 "토큰을 이 주소로 보내라"고 하면?</span></summary><div class="answer">그 주소는 허용 목록에 없으니 프록시가 값을 바꿔 주지 않는다. 밖으로 나가는 건 더미 값뿐이다.</div></details>
+          <details><summary><span class="qn">Q10</span><span>토큰을 7일마다 바꿔야 할 때 에이전트 쪽에서 고칠 것은?</span></summary><div class="answer">없다. 에이전트는 참조 값만 쓴다. 자격 증명 값은 고칠 수 없으니 새로 만들고 참조를 바꾼다.</div></details>
+          <details><summary><span class="qn">Q11</span><span>데모 앱의 "GitHub로 로그인" 버튼 뒤에서 일어나는 흐름은?</span></summary><div class="answer">OAuth 앱 정보로 GitHub에 요청 → GitHub 토큰 수신 → Credentials API에 등록 → 에이전트가 GitHub MCP 도구 호출 → 프록시가 진짜 토큰으로 교체 → MCP 결과가 모델로.</div></details>
+          <details><summary><span class="qn">Q12</span><span>미리보기 기간의 비용 구조는?</span></summary><div class="answer">샌드박스는 무료다. 에이전트 루프가 도는 동안만 켜진다. 모델 토큰 값만 낸다.</div></details>
+        </div>
+      </section>
+
+      <!-- 16 -->
+      <section id="apply">
+        <header><span class="num">16</span><h2>내 팀에 적용하기</h2><p class="muted">발표 내용을 실행 항목으로 바꾼 것이다. 체크 표시는 이 브라우저에만 저장된다.</p></header>
+        <ul class="checklist">
+          <li><label><input type="checkbox" id="c1"><span>에이전트 실행 환경에 진짜 토큰을 평문으로 넣은 곳을 찾는다<span class="how">확인: 에이전트에게 "환경 변수를 보여 줘"라고 했을 때 진짜 값이 나오는가</span></span></label></li>
+          <li><label><input type="checkbox" id="c2"><span>자격 증명마다 쓸 수 있는 도메인을 정한다<span class="how">예: GitHub 토큰은 GitHub 주소에만</span></span></label></li>
+          <li><label><input type="checkbox" id="c3"><span>토큰 권한 범위를 필요한 만큼으로 줄인다<span class="how">프록시는 값을 지킬 뿐, 허용 도메인 안의 행동은 막지 않는다</span></span></label></li>
+          <li><label><input type="checkbox" id="c4"><span>토큰 회전 주기를 정하고, 에이전트 설정이 아니라 참조만 바꾸는 구조로 만든다<span class="how">확인: 토큰을 바꿀 때 에이전트 코드나 환경을 건드리는가</span></span></label></li>
+          <li><label><input type="checkbox" id="c5"><span>비밀 값은 에이전트 채팅에 붙여 넣지 않고 <code>.env</code>를 직접 고친다<span class="how">에이전트에게는 자리표시자만 넣게 한다</span></span></label></li>
+          <li><label><input type="checkbox" id="c6"><span>AGENTS.md에는 매 요청에 필요한 내용만 남긴다<span class="how">가끔 필요한 절차는 스킬로 옮긴다</span></span></label></li>
+          <li><label><input type="checkbox" id="c7"><span>로컬에서 쓰던 스킬을 원격 에이전트에도 올린다<span class="how">확인: 스킬 이름과 설명만 보고 언제 쓸지 알 수 있는가</span></span></label></li>
+          <li><label><input type="checkbox" id="c8"><span>에이전트 스트림 이벤트를 트레이싱 도구로 보낸다<span class="how">기본 트레이스가 아직 없으므로 LangSmith 같은 도구에 직접 연결한다</span></span></label></li>
+          <li><label><input type="checkbox" id="c9"><span>자주 쓰는 파일과 스킬을 담은 템플릿 환경을 만든다<span class="how">요청마다 템플릿에서 새 환경을 만들고, 남길 결과는 Environments API로 꺼낸다</span></span></label></li>
+        </ul>
+      </section>
+
+      <!-- 17 -->
+      <section id="glossary">
+        <header><span class="num">17</span><h2>용어 정리</h2></header>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>용어</th><th>뜻</th></tr></thead>
+            <tbody>
+              <tr><td>하네스</td><td>Harness. 모델을 감싸 도구, 실행 순서, 규칙을 정해 주는 실행 틀</td></tr>
+              <tr><td>관리형 에이전트</td><td>Managed agent. 실행 환경과 루프를 제공자가 운영해 주는 에이전트</td></tr>
+              <tr><td>원격 에이전트</td><td>Remote agent. 내 컴퓨터가 아닌 원격 서버에서 도는 에이전트</td></tr>
+              <tr><td>샌드박스</td><td>Sandbox. 에이전트가 명령을 실행해도 바깥에 영향이 없도록 격리한 실행 환경</td></tr>
+              <tr><td>서버 쪽 루프</td><td>Server-side loop. 모델과 도구 사이의 왕복을 서버가 끝까지 처리하는 방식</td></tr>
+              <tr><td>컨텍스트 압축</td><td>Compaction. 컨텍스트 한도에 닿기 전에 지난 내용을 요약해 줄이는 것</td></tr>
+              <tr><td>아티팩트</td><td>Artifact. 에이전트가 작업 중 만든 결과 파일</td></tr>
+              <tr><td>AGENTS.md</td><td>에이전트가 매번 읽는 작업 규칙과 맥락을 적은 파일</td></tr>
+              <tr><td>스킬</td><td>Skill. 특정 작업의 절차를 담은 문서 묶음. 이름과 설명을 보고 필요할 때 읽는다</td></tr>
+              <tr><td>시스템 지시문</td><td>System instruction. 모델의 역할과 규칙을 정하는 기본 지시</td></tr>
+              <tr><td>MCP 서버</td><td>Model Context Protocol server. 외부 서비스의 기능을 에이전트 도구로 내주는 서버</td></tr>
+              <tr><td>OAuth 앱</td><td>사용자 대신 서비스에 접근할 권한을 받기 위해 등록하는 앱. 클라이언트 ID와 시크릿을 가진다</td></tr>
+              <tr><td>콜백 URL</td><td>Callback URL. 로그인을 마친 뒤 서비스가 사용자를 돌려보내는 주소</td></tr>
+              <tr><td>bearer 토큰</td><td>Bearer token. 가진 사람이면 누구나 쓸 수 있는 접근 토큰</td></tr>
+              <tr><td>egress 프록시</td><td>Egress proxy. 밖으로 나가는 네트워크 요청이 모두 지나가는 중간 서버</td></tr>
+              <tr><td>허용 목록</td><td>Allow list. 접근을 허락한 주소만 적은 목록</td></tr>
+              <tr><td>더미 토큰</td><td>Dummy token. 진짜 값 자리에 넣어 두는 가짜 값</td></tr>
+              <tr><td>유출</td><td>Exfiltration. 비밀 데이터를 몰래 밖으로 빼내는 것</td></tr>
+              <tr><td>프롬프트 인젝션</td><td>Prompt injection. 입력 안에 지시문을 숨겨 AI가 원래 지시 대신 그걸 따르게 만드는 공격</td></tr>
+              <tr><td>토큰 회전</td><td>Rotation. 보안을 위해 토큰을 주기적으로 새것으로 바꾸는 것</td></tr>
+              <tr><td>트레이스</td><td>Trace. 요청이 어떤 단계를 거쳤는지 기록한 것</td></tr>
+              <tr><td>수평 확장</td><td>Horizontal scaling. 같은 것을 여러 대로 늘려 처리량을 키우는 것</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 18 -->
+      <section id="timeline">
+        <header><span class="num">18</span><h2>영상 타임라인</h2></header>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>위치</th><th>내용</th></tr></thead>
+            <tbody>
+              <tr><td><span class="ts">00:00</span></td><td>2부 시작: Antigravity와 관리형 에이전트 소개</td></tr>
+              <tr><td><span class="ts">00:50</span></td><td>만들 것: GitHub PR 에이전트</td></tr>
+              <tr><td><span class="ts">01:50</span></td><td>프로덕션에서 자격 증명이 어려운 이유</td></tr>
+              <tr><td><span class="ts">02:40</span></td><td>쓰임새: 코딩, 지식 작업, 문서 처리</td></tr>
+              <tr><td><span class="ts">03:50</span></td><td>워크숍의 네 단계</td></tr>
+              <tr><td><span class="ts">04:30</span></td><td>Antigravity로 저장소의 스킬 확인</td></tr>
+              <tr><td><span class="ts">05:00</span></td><td>관리형 에이전트의 구조: 샌드박스, 파일 제어, 서버 쪽 루프</td></tr>
+              <tr><td><span class="ts">06:00</span></td><td>요청 구성과 기본 도구</td></tr>
+              <tr><td><span class="ts">06:40</span></td><td>자동 압축과 Environments API</td></tr>
+              <tr><td><span class="ts">07:10</span></td><td>대화 상태와 머신 상태</td></tr>
+              <tr><td><span class="ts">08:00</span></td><td>API 크레딧 신청 QR 코드 안내</td></tr>
+              <tr><td><span class="ts">09:10</span></td><td>Gemini API 키 만들기</td></tr>
+              <tr><td><span class="ts">11:50</span></td><td>GitHub OAuth 앱 만들기</td></tr>
+              <tr><td><span class="ts">14:10</span></td><td>콜백 URL 정하기</td></tr>
+              <tr><td><span class="ts">15:10</span></td><td><code>.env</code> 채우기</td></tr>
+              <tr><td><span class="ts">17:00</span></td><td>비밀 값을 채팅에 붙여 넣는 문제</td></tr>
+              <tr><td><span class="ts">18:20</span></td><td>프롬프트로 첫 API 호출</td></tr>
+              <tr><td><span class="ts">19:30</span></td><td>백그라운드 작업과 스트림</td></tr>
+              <tr><td><span class="ts">21:00</span></td><td>나만의 에이전트 정의</td></tr>
+              <tr><td><span class="ts">22:10</span></td><td><code>.agents</code> 폴더, AGENTS.md, 스킬 로딩</td></tr>
+              <tr><td><span class="ts">23:00</span></td><td>PR 에이전트로 바꾸기</td></tr>
+              <tr><td><span class="ts">24:40</span></td><td>질의응답: 샌드박스 비용</td></tr>
+              <tr><td><span class="ts">25:30</span></td><td>질의응답: 관측과 트레이싱</td></tr>
+              <tr><td><span class="ts">26:10</span></td><td>질의응답: 사양과 확장</td></tr>
+              <tr><td><span class="ts">28:50</span></td><td>토큰은 샌드박스에 두지 않는다</td></tr>
+              <tr><td><span class="ts">29:30</span></td><td>Credentials API와 egress 프록시</td></tr>
+              <tr><td><span class="ts">30:40</span></td><td>프롬프트 인젝션 방어와 토큰 회전</td></tr>
+              <tr><td><span class="ts">31:50</span></td><td>MCP 서버와 자격 증명</td></tr>
+              <tr><td><span class="ts">32:40</span></td><td>문서 안내, 다시 볼 수 없는 자격 증명 값</td></tr>
+              <tr><td><span class="ts">33:50</span></td><td>데모 앱의 GitHub 로그인 흐름</td></tr>
+              <tr><td><span class="ts">36:00</span></td><td>질의응답: OAuth 중개, 에이전트 신원</td></tr>
+              <tr><td><span class="ts">38:10</span></td><td>발표자의 정리</td></tr>
+              <tr><td><span class="ts">39:30</span></td><td>다음 순서로 넘김</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+    </div>
+
+    <footer class="end">
+      <span>같은 폴더의 다른 노트는 ai-engineer-digest/notes 에 있다</span>
+    </footer>
+  </main>
+</div>
+
+<script>
+// Remember checklist state per viewer; page works without storage.
+document.querySelectorAll('.checklist input[type="checkbox"]').forEach(box => {
+  const key = '8y9S9nh60zQ:' + box.id;
+  try { box.checked = localStorage.getItem(key) === '1'; } catch (e) {}
+  box.addEventListener('change', () => {
+    try { localStorage.setItem(key, box.checked ? '1' : '0'); } catch (e) {}
+  });
+});
+</script>
+</body>
+</html>

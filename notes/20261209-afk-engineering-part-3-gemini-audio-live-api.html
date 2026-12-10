@@ -1,0 +1,778 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>에이전트에 목소리 달기</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: one reading column (~68ch); on wide screens a sticky contents rail sits to its left */
+:root {
+  --bg: #F4F6F7;
+  --surface: #FFFFFF;
+  --ink: #17212B;
+  --muted: #586571;
+  --line: #D9E0E4;
+  --accent: #0B6B76;
+  --accent-soft: #DFEFF0;
+  --code-bg: #ECF0F2;
+  --bar-context: #A9B5BD;
+  --crit: #AF241C; --crit-bg: #FADFDC;
+  --font-display: "Gowun Batang", "AppleMyungjo", "Nanum Myeongjo", serif;
+  --font-body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --step--1: 0.875rem;
+  --step-0: 1rem;
+  --step-1: 1.2rem;
+  --step-2: 1.5rem;
+  --step-3: 2.1rem;
+  --radius: 8px;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0F151A; --surface: #161F26; --ink: #E3E9ED; --muted: #98A6B0; --line: #2A3640;
+    --accent: #5CC2CC; --accent-soft: #143238; --code-bg: #1B262E;
+    --bar-context: #4E5D68;
+    --crit: #FF8B82; --crit-bg: #3F1F1D;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0F151A; --surface: #161F26; --ink: #E3E9ED; --muted: #98A6B0; --line: #2A3640;
+  --accent: #5CC2CC; --accent-soft: #143238; --code-bg: #1B262E;
+  --bar-context: #4E5D68;
+  --crit: #FF8B82; --crit-bg: #3F1F1D;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: var(--step-0);
+  line-height: 1.75;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+.page {
+  max-width: 72rem;
+  margin: 0 auto;
+  padding-inline: 16px;
+  padding-block: 40px 80px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 40px;
+}
+@media (min-width: 1080px) {
+  .page { grid-template-columns: 220px minmax(0, 46rem); justify-content: center; gap: 56px; }
+}
+
+/* ---------- contents rail ---------- */
+.toc { font-size: var(--step--1); }
+.toc h2 {
+  font-family: var(--font-body); font-size: 0.75rem; font-weight: 600;
+  letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin: 0 0 8px;
+}
+.toc ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; counter-reset: toc; }
+.toc li { counter-increment: toc; }
+.toc a {
+  display: grid; grid-template-columns: 2ch 1fr; gap: 8px;
+  padding: 4px 8px; border-radius: 6px; color: var(--ink); text-decoration: none;
+}
+.toc a::before { content: counter(toc); color: var(--muted); font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.toc a:hover { background: var(--accent-soft); }
+.toc a:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+@media (min-width: 1080px) {
+  .toc { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 24px); align-self: start; max-height: calc(100vh - 48px); overflow-y: auto; }
+}
+@media (max-width: 1079px) {
+  .toc { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); padding: 16px; }
+  .toc ol { grid-template-columns: repeat(auto-fill, minmax(min(12rem, 100%), 1fr)); }
+}
+
+/* ---------- type ---------- */
+main { min-width: 0; }
+h1, h2, h3 { font-family: var(--font-display); font-weight: 700; line-height: 1.35; text-wrap: balance; margin: 0; }
+h1 { font-size: var(--step-3); letter-spacing: -0.01em; }
+h2 { font-size: var(--step-2); }
+h3 { font-size: var(--step-1); }
+p { margin: 0; max-width: 68ch; }
+a { color: var(--accent); text-underline-offset: 3px; }
+a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 2px; }
+strong { font-weight: 600; }
+code {
+  font-family: var(--font-mono); font-size: 0.9em;
+  background: var(--code-bg); padding: 1px 5px; border-radius: 4px;
+}
+.eyebrow { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.ts {
+  font-family: var(--font-mono); font-size: 0.8rem; font-weight: 500; color: var(--accent);
+  background: var(--accent-soft); padding: 1px 6px; border-radius: 4px; white-space: nowrap;
+  vertical-align: middle; font-variant-numeric: tabular-nums;
+}
+.en { font-family: var(--font-mono); font-size: max(0.82em, 12px); color: var(--muted); }
+.muted { color: var(--muted); }
+.note { font-size: var(--step--1); color: var(--muted); }
+
+/* ---------- sections ---------- */
+.flow { display: grid; gap: 16px; }
+section { display: grid; gap: 16px; padding-top: 40px; scroll-margin-top: 16px; }
+section + section { border-top: 1px solid var(--line); }
+section > header { display: grid; gap: 6px; }
+section > header .num { font-family: var(--font-mono); font-size: var(--step--1); color: var(--muted); }
+ul.plain, ol.plain { margin: 0; padding-left: 1.3em; display: grid; gap: 6px; max-width: 68ch; }
+
+/* ---------- hero ---------- */
+.hero { display: grid; gap: 16px; padding-bottom: 8px; }
+.hero .lead { font-size: var(--step-1); line-height: 1.6; }
+.source { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: var(--step--1); color: var(--muted); }
+
+.summary {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 20px; display: grid; gap: 12px;
+}
+.summary ol { margin: 0; padding-left: 1.3em; display: grid; gap: 8px; }
+
+/* ---------- bar charts ---------- */
+figure { margin: 0; }
+.chart {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 16px 20px; display: grid; gap: 14px; min-width: 0;
+}
+.chart .chart-title { font-weight: 600; font-size: var(--step--1); }
+.chart .rows { display: grid; gap: 12px; }
+.chart .row { display: grid; gap: 4px; }
+.chart .row-head { display: flex; justify-content: space-between; gap: 12px; font-size: var(--step--1); }
+.chart .row-head .val { font-family: var(--font-mono); font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.chart .track { position: relative; height: 14px; }
+.chart .fill {
+  position: absolute; left: 0; top: 0; bottom: 0; border-radius: 0 4px 4px 0;
+  background: var(--bar-context);
+}
+.chart .fill.key { background: var(--accent); }
+.chart .fill:hover { filter: brightness(1.08); }
+.chart .baseline {
+  position: absolute; top: -4px; bottom: -4px; width: 0; border-left: 2px dashed var(--muted);
+}
+.chart .axis { display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); border-top: 1px solid var(--line); padding-top: 4px; }
+.chart .caption { font-size: 0.8rem; color: var(--muted); }
+
+/* ---------- cards ---------- */
+.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr)); gap: 12px; }
+.card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 16px; display: grid; gap: 8px; align-content: start; min-width: 0;
+}
+.card .tag { font-family: var(--font-mono); font-weight: 500; font-size: var(--step--1); color: var(--muted); }
+.card ul { margin: 0; padding-left: 1.2em; display: grid; gap: 4px; }
+.card .verdict { font-size: var(--step--1); border-top: 1px solid var(--line); padding-top: 8px; }
+.card .verdict b { color: var(--accent); font-weight: 600; }
+
+/* ---------- tables ---------- */
+.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: var(--step--1); line-height: 1.6; }
+th, td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+tr:last-child td { border-bottom: 0; }
+th { font-weight: 600; color: var(--muted); background: var(--code-bg); white-space: nowrap; }
+td:first-child { font-weight: 600; }
+
+/* ---------- callouts ---------- */
+.callout {
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); background: var(--accent-soft);
+  padding: 12px 16px; border-radius: var(--radius); display: grid; gap: 6px; max-width: 68ch;
+}
+.callout.warn { border-color: color-mix(in srgb, var(--crit) 35%, transparent); background: var(--crit-bg); }
+.callout .title { font-weight: 600; }
+
+/* ---------- shift diagram ---------- */
+.shift { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 12px; align-items: stretch; }
+.shift > div { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; display: grid; gap: 6px; align-content: start; min-width: 0; }
+.shift > div.to { border-color: var(--accent); }
+.shift .arrow { align-self: center; color: var(--muted); font-size: 1.4rem; }
+.shift .tag { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); letter-spacing: 0.04em; }
+.shift .to .tag { color: var(--accent); }
+@media (max-width: 560px) {
+  .shift { grid-template-columns: minmax(0, 1fr); }
+  .shift .arrow { justify-self: center; transform: rotate(90deg); }
+}
+
+/* ---------- quote ---------- */
+blockquote {
+  margin: 0; padding: 4px 0 4px 20px; border-left: 1px solid var(--line); max-width: 68ch;
+  font-family: var(--font-display); font-size: var(--step-1); line-height: 1.6;
+}
+blockquote cite { display: block; margin-top: 6px; font-family: var(--font-body); font-size: var(--step--1); font-style: normal; color: var(--muted); }
+
+/* ---------- quiz ---------- */
+.quiz { display: grid; gap: 8px; }
+details { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+summary { cursor: pointer; padding: 12px 16px; font-weight: 500; list-style: none; display: grid; grid-template-columns: 2.5rem minmax(0, 1fr); gap: 4px; }
+summary::-webkit-details-marker { display: none; }
+summary .qn { font-family: var(--font-mono); color: var(--accent); }
+summary:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: var(--radius); }
+details[open] summary { border-bottom: 1px solid var(--line); }
+details .answer { padding: 12px 16px 14px calc(16px + 2.5rem + 4px); }
+@media (max-width: 480px) { details .answer { padding-left: 16px; } }
+
+/* ---------- checklist ---------- */
+.checklist { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.checklist label { display: grid; grid-template-columns: 1.25rem minmax(0, 1fr); gap: 10px; align-items: start; padding: 10px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); cursor: pointer; }
+.checklist input { margin: 5px 0 0; accent-color: var(--accent); width: 1rem; height: 1rem; }
+.checklist input:checked + span { color: var(--muted); text-decoration: line-through; }
+.checklist .how { display: block; font-size: var(--step--1); color: var(--muted); text-decoration: none; }
+
+footer.end { padding-top: 40px; border-top: 1px solid var(--line); margin-top: 40px; display: grid; gap: 8px; font-size: var(--step--1); color: var(--muted); }
+</style>
+</head>
+<body>
+<nav style="max-width:72rem;margin:0 auto;padding:16px 16px 0;font-size:0.9375rem"><a href="../index.html">전체 노트 목록</a></nav>
+<div class="page">
+
+  <nav class="toc" aria-label="목차">
+    <h2>목차</h2>
+    <ol>
+      <li><a href="#map">Gemini 오디오 한눈에 보기</a></li>
+      <li><a href="#listen">듣기: 말한 그대로와 하려던 말</a></li>
+      <li><a href="#speak">말하기: Gemini 3.8 Flash TTS</a></li>
+      <li><a href="#design">목소리 설계 시연</a></li>
+      <li><a href="#agent">관리형 에이전트에 듣기·말하기 붙이기</a></li>
+      <li><a href="#live">실시간 대화: Gemini Live API</a></li>
+      <li><a href="#thinking">대화는 앞에서, 생각은 뒤에서</a></li>
+      <li><a href="#live-demo">AI Studio Live 시연</a></li>
+      <li><a href="#architecture">내 앱에 넣는 구조</a></li>
+      <li><a href="#music">음악: 라이브 주크박스 DJ</a></li>
+      <li><a href="#qa">질의응답</a></li>
+      <li><a href="#cascade">캐스케이드냐 네이티브 오디오냐</a></li>
+      <li><a href="#recap">핵심 정리</a></li>
+      <li><a href="#quiz">점검 퀴즈</a></li>
+      <li><a href="#apply">내 프로젝트에 적용하기</a></li>
+      <li><a href="#glossary">용어 정리</a></li>
+      <li><a href="#timeline">영상 타임라인</a></li>
+    </ol>
+  </nav>
+
+  <main>
+    <header class="hero">
+      <span class="eyebrow">학습 노트 · AI Engineer 발표 · 2026-12-09 · 40분 · 영어 발표 한글 정리</span>
+      <h1>Gemini 오디오로 에이전트에 음성 붙이기</h1>
+      <p class="lead">Gemini의 오디오 모델로 에이전트가 듣고, 말하고, 실시간으로 대화하게 만드는 방법을 보여 준다. 핵심 구조는 이렇다. 빠른 음성 대화는 Live 모델이 맡는다. 시간이 걸리는 일은 도구 호출로 뒤에 있는 에이전트에 넘긴다.</p>
+      <div class="source">
+        <span>원본 영상: <a href="https://www.youtube.com/watch?v=G1vNAkHrKIQ" target="_blank" rel="noopener">AFK Engineering (Part 3): Gemini Audio &amp; Live API</a></span>
+        <span>발표: Thor Schaeff (Google DeepMind, Gemini API 개발자 경험 담당, 오디오 분야)</span>
+      </div>
+      <p class="note">영어 발표의 자동 자막을 바탕으로 한글로 정리했다. 성능 주장은 모두 발표자가 말한 것이고 원 출처를 따로 확인하지는 않았다. 자막에서 뭉개진 이름 중 확실한 것(Live, TTS, dev skills, Antigravity, Lyria)은 바로잡았고, 확실하지 않은 것에는 (추정)을 붙였다. 22:20~24:20 구간은 자막이 비어 있다. <span class="ts">mm:ss</span>는 영상 위치다.</p>
+    </header>
+
+    <div class="summary" style="margin-top:24px">
+      <span class="eyebrow">3분 요약</span>
+      <ol>
+        <li>Gemini 오디오는 <strong>듣기(전사), 말하기(TTS·음악), 실시간 대화(Live API)</strong>로 나뉜다.</li>
+        <li>Gemini 3.5 Transcribe의 <strong>스마트 전사</strong>는 말하다 고친 흔적을 정리하고, 원래 하려던 말만 남긴다.</li>
+        <li>Gemini 3.8 Flash TTS는 <strong>글로 설명해서 목소리를 만든다.</strong> 시연에서 말할 언어를 빠뜨리자 엉뚱한 결과가 나왔다. 프롬프트는 언어까지 구체적으로 쓴다.</li>
+        <li>관리형 에이전트는 <strong>아직 오디오를 직접 다루지 못한다.</strong> 샌드박스에 skill, 스크립트, API 키를 넣어 음성 메모를 주고받게 한다.</li>
+        <li>Live API는 <strong>상태를 유지하는 WebSocket</strong>이다. 텍스트·오디오·영상 프레임을 실시간으로 보내고, 텍스트와 오디오를 실시간으로 받는다.</li>
+        <li>실시간 구조의 요점: <strong>클라이언트가 Live에 바로 붙고, 느린 일은 도구 호출로 원격 에이전트에 넘기고, 진행 상황을 대화에 끼워 넣는다.</strong></li>
+        <li>통제와 관측이 중요한 기업용 서비스라면 <strong>아직은 캐스케이드가 낫다.</strong> 격차는 지연보다 관측성, 가드레일, 도구 호출 안정성 같은 도구 쪽에 있다.</li>
+      </ol>
+    </div>
+
+    <div class="flow">
+
+      <!-- 1 -->
+      <section id="map">
+        <header><span class="num">01</span><h2>Gemini 오디오 한눈에 보기 <span class="ts">00:00</span></h2></header>
+        <p>Thor Schaeff는 Google DeepMind에서 Gemini API의 개발자 경험을 맡는다. 그중 오디오를 주로 본다. 이 발표는 AFK Engineering 시리즈의 3부다. 앞 세션에서는 Ivan과 Philip이 관리형 에이전트<span class="en">managed agents</span>를 다뤘다.</p>
+        <p>발표자는 Gemini의 가장 큰 강점으로 멀티모달<span class="en">multimodality</span>을 꼽는다. 이미지, 영상, 오디오 파일을 넣고 그 위에서 추론할 수 있다는 뜻이다.</p>
+        <p>오디오 이해는 말의 내용에서 끝나지 않는다. 발표자가 든 항목은 다음과 같다.</p>
+        <ul class="plain">
+          <li>어떻게 말했나: 감정, 말투</li>
+          <li>어떤 언어인가: 여러 언어, 지역 사투리</li>
+          <li>누가 말했나: 여러 사람이 겹쳐 말해도 구분한다</li>
+        </ul>
+        <p>이번 발표의 초점은 하나다. <strong>앞 세션에서 만든 원격 에이전트에 음성을 붙여, 목소리로 에이전트를 조종하는 것</strong>이다.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>영역</th><th>발표에 나온 모델</th><th>시연</th></tr></thead>
+            <tbody>
+              <tr><td>듣기 (전사)</td><td>Gemini 3.5 Transcribe</td><td>바리스타 주문 받아쓰기</td></tr>
+              <tr><td>말하기 (음성 생성)</td><td>Gemini 3.8 Flash TTS, Gemini 3.8 Flash-Lite TTS</td><td>글로 설명해 목소리 만들기</td></tr>
+              <tr><td>실시간 대화</td><td>Gemini 3.8 Live, 3.8 Live 확장 사고 버전</td><td>카메라와 마이크로 대화하기</td></tr>
+              <tr><td>음악 생성</td><td>Lyria 3 Clip (추정), Lyria 3.5</td><td>대화하며 곡을 만드는 DJ</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="note">슬라이드와 시연 앱 링크는 발표 중 QR 코드로만 공유됐다. 자막에는 주소가 나오지 않는다.</p>
+      </section>
+
+      <!-- 2 -->
+      <section id="listen">
+        <header><span class="num">02</span><h2>듣기: 말한 그대로와 하려던 말 <span class="ts">03:20</span></h2></header>
+        <p>Gemini 3.5 Transcribe는 Gemini 기반 전사<span class="en">transcription</span> 모델이다. 전사는 말소리를 글로 받아쓰는 일이다.</p>
+        <p>이 모델은 글자 그대로 받아쓰는 데서 끝나지 않는다. 받아쓰면서 실시간으로 그 내용을 추론한다.</p>
+
+        <h3>시연: 바리스타 주문 <span class="ts">05:00</span></h3>
+        <p>발표자는 자신이 "바리스타에게 악몽 같은 손님"이라며 주문을 계속 바꿨다. 화면 왼쪽에는 말한 그대로가, 오른쪽에는 스마트 전사<span class="en">smart transcription</span> 결과가 나왔다.</p>
+        <div class="shift" aria-label="그대로 전사와 스마트 전사의 차이">
+          <div><span class="tag">그대로 전사 · verbatim</span><b>말한 단어와 정정을 모두 적는다</b><span class="muted">"큰 커피 주세요. 아니, 두유 라테요. 아니, 아몬드 우유요. 얼음 많이요. 아니, 뜨겁게요."</span></div>
+          <span class="arrow" aria-hidden="true">→</span>
+          <div class="to"><span class="tag">스마트 전사</span><b>정정을 반영해 하려던 말만 남긴다</b><span class="muted">예시: 아몬드 우유 라테, 뜨겁게</span></div>
+        </div>
+        <p class="note">오른쪽의 결과 문장은 자막에 나오지 않아 이 노트에서 만든 예시다.</p>
+
+        <h3>어디에 쓰이나 <span class="ts">05:50</span></h3>
+        <ul class="plain">
+          <li><strong>Antigravity</strong>: 음성 메모를 보내 목소리만으로 코딩할 수 있다. 모델이 음성 메모에서 정말 말하려던 것을 뽑아낸다.</li>
+          <li><strong>Gemini macOS 앱</strong> <span class="ts">11:20</span>: 스마트 전사가 들어 있다. FN 키를 누른 채 말하면 된다. 발표자는 시연 중 프롬프트를 이렇게 입력했다.</li>
+          <li><strong>AI Studio 앱</strong>: 이 시연 앱은 AI Studio에서 만든 것이다. 남이 만든 앱을 복사해 고치는 remix 기능으로 직접 써 볼 수 있다.</li>
+        </ul>
+      </section>
+
+      <!-- 3 -->
+      <section id="speak">
+        <header><span class="num">03</span><h2>말하기: Gemini 3.8 Flash TTS <span class="ts">07:20</span></h2></header>
+        <p>최근 음성 생성 모델 두 개가 나왔다. Gemini 3.8 Flash TTS와 Gemini 3.8 Flash-Lite TTS다. TTS<span class="en">text-to-speech</span>는 글을 음성으로 바꾸는 기술이다.</p>
+
+        <h3>소개 영상에 나온 기능 <span class="ts">07:50</span></h3>
+        <ul class="plain">
+          <li>텍스트 프롬프트로 목소리와 말투를 지시한다</li>
+          <li>바로 쓸 수 있는 목소리가 1,000개 넘게 있다</li>
+          <li>만든 목소리를 "조금 더 낮게"처럼 고칠 수 있다</li>
+          <li>저장한 목소리를 여러 화자가 나오는 장면<span class="en">multi-speaker</span>에 넣고 연출한다</li>
+          <li>자기 목소리를 복제한다. 짧은 음성 본인 확인<span class="en">verbal identity check</span>으로 보호한다</li>
+        </ul>
+
+        <h3>발음 <span class="ts">09:00</span></h3>
+        <p>발표자는 어려운 단어를 얼마나 정확히 발음하는지 재는 영어 벤치마크를 보여 줬다. 멕시코 스페인어 판과 일본어 판도 있다. 발표자는 Gemini TTS가 세 가지 모두에서 잘한다고 말했다. 점수는 슬라이드에만 있고 자막에는 나오지 않는다.</p>
+        <p>그래서 전 세계 사용자를 대상으로 한 앱이라면, 대상마다 다른 목소리를 설계할 수 있다.</p>
+
+        <div class="callout">
+          <span class="title">써 보는 곳 <span class="ts">09:40</span></span>
+          <span>가장 쉬운 곳은 Google AI Studio(ai.studio)다. 발표자는 크레딧 없이 개인 계정에서도 써 볼 수 있다고 했다.</span>
+        </div>
+        <p class="note">발표자는 Gemini를 만드는 Google DeepMind 소속이다. 발음이 좋다는 평가는 자사 제품에 대한 말이니 그 점을 감안해 읽자.</p>
+      </section>
+
+      <!-- 4 -->
+      <section id="design">
+        <header><span class="num">04</span><h2>목소리 설계 시연 <span class="ts">10:10</span></h2></header>
+        <p>AI Studio 플레이그라운드에서 Gemini 3.8 Flash TTS를 고르면 오디오 플레이그라운드가 열린다. 길은 두 가지다.</p>
+        <ul class="plain">
+          <li><strong>목소리 설계</strong><span class="en">design</span>: 글로 설명해 새 목소리를 만든다</li>
+          <li><strong>목소리 복제</strong><span class="en">replicate</span>: 있는 목소리를 따라 만든다</li>
+        </ul>
+
+        <h3>프롬프트 <span class="ts">11:00</span></h3>
+        <p>발표자가 입력한 설명을 옮기면 이렇다.</p>
+        <blockquote>에너지가 아주 높은 20대 중반 여성. 부에노스아이레스 출신이고 아르헨티나 스페인어 억양을 쓴다. 아침 라디오 쇼를 진행한다.<cite>발표자의 프롬프트를 한글로 옮김</cite></blockquote>
+        <p>생성을 누르면 후보 세 개가 나온다.</p>
+
+        <h3>결과와 교훈 <span class="ts">12:30</span></h3>
+        <p>발표자의 평가는 "영어도 스페인어도 아니었다"였다. 발표자는 생성 직후 원인을 짚었다. "스페인어로 진행한다"는 말을 빠뜨렸다는 것이다. 억양만 적으면 어떤 언어로 말할지는 정해지지 않는다.</p>
+        <div class="callout">
+          <span class="title">목소리 프롬프트는 아주 구체적으로</span>
+          <span>나이, 억양, 역할에 더해 <strong>말할 언어</strong>를 따로 적는다. 예시: "…아침 라디오 쇼를 스페인어로 진행한다."</span>
+        </div>
+
+        <h3>voice ID로 저장 <span class="ts">13:20</span></h3>
+        <ol class="plain">
+          <li>마음에 드는 후보를 저장하면 voice ID가 나온다.</li>
+          <li>voice ID는 <strong>그 목소리를 만들 때 쓴 API 키에 묶인다.</strong></li>
+          <li>이 ID를 넣으면 Gemini API에서 그 목소리로 음성을 만든다.</li>
+        </ol>
+      </section>
+
+      <!-- 5 -->
+      <section id="agent">
+        <header><span class="num">05</span><h2>관리형 에이전트에 듣기·말하기 붙이기 <span class="ts">06:20</span></h2></header>
+        <p>발표자는 이 내용을 두 번에 나눠 설명했다. 06:20에 음성 입력을, 13:40에 음성 출력까지 다뤘다. 여기서는 한데 모았다.</p>
+
+        <h3>전제: 에이전트는 아직 소리를 직접 못 다룬다 <span class="ts">15:00</span></h3>
+        <p>지금 관리형 에이전트가 받는 입력은 텍스트와 이미지다. 오디오는 직접 다루지 못한다.</p>
+        <p>대신 관리형 에이전트의 샌드박스는 그냥 Linux 환경이다. skill, 스크립트, 자격 증명<span class="en">credential</span>을 넣어 주면 할 수 있는 일이 늘어난다.</p>
+
+        <h3>붙이는 순서 <span class="ts">13:40</span></h3>
+        <ol class="plain">
+          <li>에이전트에 <strong>Gemini API dev skills</strong>를 설치한다. Philip이 앞 세션에서 만든 에이전트에 skill을 더하는 방식이다.</li>
+          <li>Gemini API 키를 자격 증명으로 등록한다. 발표자는 이때 credentials API를 쓴다고 했다.</li>
+          <li>전사용과 음성 생성용 스크립트를 넣는다. 발표자는 Interactions API로 전사하는 스크립트를 예로 들었다.</li>
+          <li>음성 메모를 에이전트 환경에 올린다. Telegram이나 WhatsApp에서 보내게 만들 수도 있다.</li>
+          <li>skill이 음성 메모를 전사하고, 그 텍스트를 에이전트에 넘긴다.</li>
+          <li>답이 필요하면 skill이 앞에서 만든 voice ID로 음성 메모를 만든다.</li>
+        </ol>
+        <p>발표자는 코드를 직접 보는 편이라 Antigravity IDE를 쓴다고 했다. Antigravity와는 별개의 앱이다. 여기서도 Carbon (추정)을 쓸 수 있다고 했다.</p>
+        <p class="note">"Carbon"은 자막에 들린 대로 적었다. 발표 당일 아침에 공개됐다는 것 말고는 자막만으로 정체를 알 수 없다.</p>
+        <div class="callout">
+          <span class="title">이 방식의 위치</span>
+          <span>음성 메모를 주고받는 방식이다. 발표자는 이것을 "한 가지 방법"이라 부르고, 더 흥미로운 것은 다음 절의 실시간 네이티브 오디오라고 했다.</span>
+        </div>
+      </section>
+
+      <!-- 6 -->
+      <section id="live">
+        <header><span class="num">06</span><h2>실시간 대화: Gemini Live API <span class="ts">16:30</span></h2></header>
+        <p>실시간 모델은 두 가지다. Gemini 3.8 Live와 그 확장 사고<span class="en">extended thinking</span> 버전이다.</p>
+        <p>Gemini 앱에서 쓰는 Gemini Live가 바로 3.8 Live 모델 기반이다. 같은 모델을 Gemini Live API로 내 앱에 넣을 수 있다.</p>
+
+        <h3>Live API가 하는 일 <span class="ts">17:10</span></h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>항목</th><th>내용</th></tr></thead>
+            <tbody>
+              <tr><td>연결 방식</td><td>상태를 유지하는<span class="en">stateful</span> WebSocket API</td></tr>
+              <tr><td>보내는 것</td><td>텍스트, 오디오, 영상 프레임을 실시간으로</td></tr>
+              <tr><td>모델</td><td>들어오는 대로 실시간으로 추론한다</td></tr>
+              <tr><td>받는 것</td><td>텍스트 전사, 실시간 오디오</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>벤치마크 <span class="ts">17:40</span></h3>
+        <ul class="plain">
+          <li><strong>성능</strong>: 확장 사고 버전이 좋은 결과를 냈다. 발표자는 슬라이드가 최신이 아닐 수 있다고 덧붙였다.</li>
+          <li><strong>Arena 선호 Elo</strong> <span class="ts">18:00</span>: 사람이 이름을 가린 음성 에이전트들과 대화해 보고 고르는 방식이다. 발표자는 "사람들은 Gemini와 대화하는 걸 더 좋아한다"고 했다.</li>
+          <li><strong>의외의 결과</strong>: 확장 사고를 켜면 선호도가 오히려 떨어졌다. 사람들이 덜 똑똑한 쪽을 더 좋아한 셈이다. 발표자는 원인을 확장 사고 버전의 구조에서 찾았다. 다음 절에서 다룬다.</li>
+          <li><strong>비용</strong> <span class="ts">18:50</span>: 발표자는 Gemini Live가 "꽤 저렴하다"고만 말했다.</li>
+        </ul>
+        <p class="note">벤치마크 점수는 슬라이드에만 있고 자막에는 숫자가 나오지 않아 차트로 그리지 않았다. 발표자는 Gemini를 만드는 회사 소속이니, 선호도와 비용에 대한 평가는 그 점을 감안해 읽자.</p>
+      </section>
+
+      <!-- 7 -->
+      <section id="thinking">
+        <header><span class="num">07</span><h2>대화는 앞에서, 생각은 뒤에서 <span class="ts">19:00</span></h2></header>
+        <p>확장 사고 버전은 모델 하나가 아니다. 두 모델을 묶어 돌리는 오케스트레이션<span class="en">orchestration</span>이다.</p>
+        <div class="shift" aria-label="보통의 실시간 모델과 확장 사고 버전의 차이">
+          <div><span class="tag">보통의 실시간 모델 · 한 턴씩</span><b>말 → 추론 → 기다림 → 답</b><span class="muted">사용자가 말하면 모델이 추론한다. 도구 호출이 있으면 끝날 때까지 기다린 뒤 답한다.</span></div>
+          <span class="arrow" aria-hidden="true">→</span>
+          <div class="to"><span class="tag">확장 사고 버전 · 앞뒤로 나눔</span><b>앞에서 대화, 뒤에서 추론</b><span class="muted">앞의 네이티브 오디오 모델이 대화를 이어 간다. 어려운 추론은 뒤의 텍스트 추론 모델에 맡긴다.</span></div>
+        </div>
+        <p>그래서 추론 모델이 생각하는 동안에도 대화가 끊기지 않는다.</p>
+
+        <h3>같은 구조로 에이전트를 부린다 <span class="ts">20:00</span></h3>
+        <p>이 구조를 앞 세션의 관리형 에이전트에 그대로 쓸 수 있다.</p>
+        <ol class="plain">
+          <li>사용자는 Live 모델과 대화한다.</li>
+          <li>Live 모델에 함수 호출<span class="en">function call</span>을 준다. 이 함수가 메인 관리형 에이전트에게 일을 시킨다.</li>
+          <li>관리형 에이전트는 샌드박스에서 일하며 응답과 생각 토큰<span class="en">thinking tokens</span>을 흘려보낸다.</li>
+          <li>그 내용을 대화에 끼워 넣는다<span class="en">inject</span>.</li>
+          <li>Live 모델이 "지금 이 파일을 고치는 중이에요", "PR은 이것들이에요"처럼 실시간으로 중계한다.</li>
+        </ol>
+      </section>
+
+      <!-- 8 -->
+      <section id="live-demo">
+        <header><span class="num">08</span><h2>AI Studio Live 시연 <span class="ts">21:00</span></h2></header>
+        <p>가장 쉽게 써 보는 곳은 ai.studio/live다.</p>
+        <div class="callout warn">
+          <span class="title">아직 안 되는 것 <span class="ts">21:20</span></span>
+          <span>앞에서 설계한 목소리는 아직 Live 모델에서 쓸 수 없다. 발표자는 곧 지원한다고 했다. 그때까지는 미리 만들어 둔 목소리 중에서 고른다.</span>
+        </div>
+        <h3>시연 대화 <span class="ts">22:00</span></h3>
+        <p>마이크와 카메라를 켜고 대화했다.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>발표자</th><th>모델</th></tr></thead>
+            <tbody>
+              <tr><td>내 말 들려?</td><td>잘 들린다며 무엇을 도울지 묻는다</td></tr>
+              <tr><td>내가 보여?</td><td>파란 셔츠와 하늘색 야구 모자를 썼다고 답한다</td></tr>
+              <tr><td>셔츠에 뭐라고 쓰여 있어?</td><td>"Gemma"라고 쓰여 있다고 답한다</td></tr>
+              <tr><td>(독일어로) 그게 무슨 뜻이야?</td><td class="muted">자막 없음</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="note">22:20부터 24:20까지 자막이 비어 있다. 독일어로 이어진 대화의 내용은 이 노트에 담지 못했다.</p>
+      </section>
+
+      <!-- 9 -->
+      <section id="architecture">
+        <header><span class="num">09</span><h2>내 앱에 넣는 구조 <span class="ts">24:20</span></h2></header>
+        <p>GitHub의 Gemini Live API examples 저장소에 처음부터 끝까지 돌아가는 예제가 있다. 연결하는 방법은 여러 가지다.</p>
+        <p>발표자가 든 방법은 <strong>임시 토큰</strong><span class="en">ephemeral token</span>이다. 클라이언트가 Live API에 바로 연결한다. 그러면 함수 호출과 도구 호출도 클라이언트 앱 안에서 바로 처리할 수 있다.</p>
+
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>구성 요소</th><th>맡는 일</th></tr></thead>
+            <tbody>
+              <tr><td>클라이언트 앱</td><td>마이크와 화면을 맡는다. Gemini Live에 바로 연결한다</td></tr>
+              <tr><td>Gemini Live</td><td>사용자와 실시간으로 대화한다. 언제 도구를 부를지 정한다</td></tr>
+              <tr><td>도구 호출</td><td>원격 에이전트의 샌드박스에 작업을 시작시킨다</td></tr>
+              <tr><td>원격 에이전트</td><td>샌드박스에서 실제 작업을 한다</td></tr>
+              <tr><td>되돌림</td><td>에이전트의 응답을 대화에 끼워 넣는다</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>이미 들어간 곳: Antigravity <span class="ts">25:00</span></h3>
+        <p>이 경험이 최근 Antigravity에 들어갔다. 지역과 계정에 따라 Antigravity와 실시간으로 대화할 수 있다. 발표자는 같은 경험을 Live API로 직접 만들 수 있다고 했다.</p>
+
+        <h3>Live API 전용 skills <span class="ts">26:10</span></h3>
+        <p>Gemini API dev skills에는 Live API 전용 skill도 있다. Antigravity, Claude (추정), OpenCode 같은 코딩 에이전트에 설치하면 실시간 대화 기능을 앱에 쉽게 넣을 수 있다고 했다.</p>
+        <p class="note">"Claude"는 자막에 "cloud"로 들렸다. 코딩 에이전트를 나열하던 맥락이라 Claude로 추정했다.</p>
+      </section>
+
+      <!-- 10 -->
+      <section id="music">
+        <header><span class="num">10</span><h2>음악: 라이브 주크박스 DJ <span class="ts">27:10</span></h2></header>
+        <p>Gemini API로 음악도 만든다. 지금 모델은 두 개다.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>모델</th><th>용도</th></tr></thead>
+            <tbody>
+              <tr><td>Lyria 3 Clip (추정)</td><td>빠르게 30초짜리 짧은 클립을 만든다</td></tr>
+              <tr><td>Lyria 3.5</td><td>전체 길이의 곡을 만든다</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="note">첫 번째 모델은 자막에 "Solaria 3 Clip"으로 들렸다. 앞말 "so"와 "Lyria"가 붙은 것으로 보고 추정했다.</p>
+
+        <h3>시연 <span class="ts">28:30</span></h3>
+        <p>라이브 주크박스 DJ는 발표자가 좋아하는 시연이다. 실시간으로 대화하는 라디오 DJ에게 Lyria로 곡을 만드는 도구를 준 앱이다. AI Studio 앱 목록에서 remix할 수 있다.</p>
+        <ol class="plain">
+          <li>클라이언트가 Gemini Live에 연결한다. 마이크 권한만 주면 된다.</li>
+          <li>DJ가 어떤 분위기와 가사를 원하는지 묻는다.</li>
+          <li>발표자 요청: "샌프란시스코의 멋진 AI 엔지니어들에 대한 아주 신나는 일본 메탈."</li>
+          <li>DJ가 받아치며 바로 곡 생성을 시작한다.</li>
+        </ol>
+
+        <div class="callout">
+          <span class="title">이 시연이 보여 주는 패턴 <span class="ts">29:30</span></span>
+          <span>앞에서는 빠른 실시간 대화가 이어진다. 뒤에서는 비동기 작업이 돈다. 여기서는 Lyria API 요청이었다. 발표자는 이 자리에 무엇이든 넣을 수 있다고 했다. 곡 대신 관리형 에이전트에 코딩 작업을 맡겨도 같은 구조다.</span>
+        </div>
+        <p>발표자는 관객이 그날 23:59 PT까지 Antigravity에서 Carbon (추정)을 쓸 수 있다고 안내했다. 그리고 관리형 에이전트에 음성 기능과 음악 생성 기능을 붙여 보라고 권했다.</p>
+      </section>
+
+      <!-- 11 -->
+      <section id="qa">
+        <header><span class="num">11</span><h2>질의응답 <span class="ts">31:20</span></h2></header>
+
+        <h3>Carbon (추정)은 누가 쓸 수 있나 <span class="ts">32:00</span></h3>
+        <p>질문은 자막에 없다. 답만 남아 있다. 그날 아침 공개됐고, 구독에 따라 다르다. AI Ultra 구독이면 Antigravity에서 쓸 수 있고, 아니면 종량제<span class="en">pay-as-you-go</span>로 쓴다.</p>
+
+        <h3>회의실의 여러 사람 말을 모아 바로 만들 수 있나 <span class="ts">32:30</span></h3>
+        <div class="pair">
+          <div class="card">
+            <span class="tag">질문</span>
+            <p>여러 사람이 회의실에서 기능을 이야기하면, AI가 누가 무엇을 말했는지 알아듣고 실시간으로 만들어 주는 앱을 원한다. 보통 음성 API는 한 사람용이라 화자를 구분하기 어렵다.</p>
+          </div>
+          <div class="card">
+            <span class="tag">발표자의 답</span>
+            <ul>
+              <li>Gemini Live와 관리형 에이전트로 만들 수 있다</li>
+              <li>Gemini Live는 방 안의 여러 사람을 잘 구분한다</li>
+              <li>대화 내내 정보를 모으고, 끝에 도구 호출로 구현 계획을 만든다</li>
+              <li>이론상 말하는 동안 실시간으로 만들 수도 있다</li>
+            </ul>
+            <p class="verdict">비슷한 데모가 있다. 프런트엔드에 "여기 입력 칸 추가해"라고 말하면 실시간으로 바뀐다.</p>
+          </div>
+        </div>
+
+        <h3>돈을 더 내고 빠르게 쓸 수 있나 <span class="ts">34:20</span></h3>
+        <p>Gemini API에는 우선순위 등급<span class="en">priority tiers</span>이 있다. 더 안정적이거나 더 빠른 접근을 준다. Antigravity의 계획은 발표 팀도 모른다며 부스의 제품 담당자에게 물어보라고 했다.</p>
+      </section>
+
+      <!-- 12 -->
+      <section id="cascade">
+        <header><span class="num">12</span><h2>캐스케이드냐 네이티브 오디오냐 <span class="ts">36:00</span></h2></header>
+        <p>마지막 질문이 가장 실무적이었다. 음성 에이전트는 원래 캐스케이드<span class="en">cascaded pipeline</span>였다. 전사, 텍스트 추론, 음성 합성을 차례로 잇는 구조다. 이제는 듣기와 말하기를 동시에 하는 실시간 전이중<span class="en">full duplex</span> 모델이 있다.</p>
+        <p>질문은 이랬다. "실시간 모델의 지연이 충분히 줄면 캐스케이드를 대체할까? 캐스케이드는 조정하기 꽤 쉬운데."</p>
+
+        <div class="pair">
+          <div class="card">
+            <span class="tag">캐스케이드</span>
+            <ul>
+              <li>단계마다 따로 통제한다</li>
+              <li>더 나은 전사 모델이 나오면 그 단계만 바꿔 시험한다</li>
+              <li>단계마다 벤치마크를 둔다</li>
+              <li>더 빠른 추론 모델을 끼우면 에이전트가 더 똑똑해진다</li>
+              <li>관측성이 분명하다</li>
+              <li>마음에 안 드는 답은 실시간으로 고쳐 쓸 수 있다</li>
+            </ul>
+            <p class="verdict"><b>오늘은 이쪽</b>: 각 단계를 깊이 들여다보고 통제해야 하는 기업용 앱</p>
+          </div>
+          <div class="card">
+            <span class="tag">실시간 네이티브 오디오</span>
+            <ul>
+              <li>말이 자연스럽게 흐른다</li>
+              <li>대화의 흐름이 매끄럽다</li>
+              <li>지역 속어를 알아듣고 받아친다</li>
+              <li>지역 억양으로 되받아 말할 수 있다</li>
+              <li>단점: 속을 들여다보기 어려운 블랙박스다</li>
+            </ul>
+            <p class="verdict"><b>발표자의 평가</b>: 아직은 먼 이야기<span class="en">future music</span>다. 다만 결국 세밀하게 통제할 수 있는 수준에 이를 것으로 본다.</p>
+          </div>
+        </div>
+
+        <h3>격차는 지연만이 아니다 <span class="ts">38:50</span></h3>
+        <p>지연은 격차의 한 부분이다. 발표자가 꼽은 나머지는 도구다.</p>
+        <ul class="plain">
+          <li>관측성<span class="en">observability</span></li>
+          <li>가드레일<span class="en">guardrails</span></li>
+          <li>도구 호출 안정성<span class="en">tool call reliability</span></li>
+        </ul>
+        <p>모델은 빠르게 좋아지고 있다. <strong>주변 도구가 따라잡아야 기업용으로 튼튼해진다</strong>는 것이 발표자의 결론이다. 지금 무엇을 고를지는 쓰임새에 달렸다.</p>
+        <p class="muted">발표자는 마지막으로 멀티모달과 유연성을 기억하라고 당부했다. <span class="ts">39:50</span></p>
+      </section>
+
+      <!-- 13 -->
+      <section id="recap">
+        <header><span class="num">13</span><h2>핵심 정리</h2></header>
+        <ol class="plain">
+          <li>Gemini 오디오는 듣기(전사), 말하기(TTS·음악), 실시간 대화(Live API)로 나뉜다.</li>
+          <li>Gemini 3.5 Transcribe의 <strong>스마트 전사</strong>는 고친 흔적을 정리하고 하려던 말을 남긴다.</li>
+          <li>Gemini 3.8 Flash TTS는 글로 목소리를 설계한다. <strong>말할 언어까지</strong> 적어야 원하는 결과가 나온다.</li>
+          <li>저장한 목소리는 voice ID가 된다. ID는 만들 때 쓴 API 키에 묶인다.</li>
+          <li>관리형 에이전트는 아직 오디오를 직접 못 다룬다. <strong>Linux 샌드박스에 skill·스크립트·API 키</strong>를 넣어 음성 메모를 처리한다.</li>
+          <li>Live API는 상태를 유지하는 WebSocket이다. 텍스트·오디오·영상을 실시간으로 받고 텍스트와 오디오를 돌려준다.</li>
+          <li>확장 사고 버전은 <strong>앞의 오디오 모델이 대화하고 뒤의 추론 모델이 생각하는</strong> 구조다. 사람의 블라인드 선호도는 오히려 낮았다.</li>
+          <li>클라이언트는 임시 토큰으로 Live에 바로 붙는다. 느린 작업은 <strong>도구 호출로 비동기</strong>로 돌린다.</li>
+          <li>에이전트의 진행 상황을 대화에 끼워 넣으면 일하는 동안 음성으로 중계할 수 있다.</li>
+          <li>통제와 관측이 중요하면 아직 캐스케이드가 낫다. 격차는 <strong>지연보다 도구 쪽</strong>에 있다.</li>
+        </ol>
+      </section>
+
+      <!-- 14 -->
+      <section id="quiz">
+        <header><span class="num">14</span><h2>점검 퀴즈</h2><p class="muted">답을 먼저 떠올린 뒤 눌러서 확인한다.</p></header>
+        <div class="quiz">
+          <details><summary><span class="qn">Q1</span><span>발표자가 말한 오디오 이해에는 말의 내용 말고 무엇이 더 들어가나?</span></summary><div class="answer">어떻게 말했는지(감정, 말투), 어떤 언어와 지역 사투리인지, 겹쳐 말하는 여러 화자의 구분.</div></details>
+          <details><summary><span class="qn">Q2</span><span>바리스타 시연에서 그대로 전사와 스마트 전사는 어떻게 달랐나?</span></summary><div class="answer">그대로 전사는 말한 단어와 정정을 모두 적었다. 스마트 전사는 정정을 반영해 실제로 하려던 주문만 남겼다.</div></details>
+          <details><summary><span class="qn">Q3</span><span>목소리 설계 결과가 "영어도 스페인어도 아니게" 나온 이유와 교훈은?</span></summary><div class="answer">프롬프트에 억양만 적고 말할 언어를 적지 않았다. 목소리 프롬프트에는 말할 언어까지 아주 구체적으로 적어야 한다.</div></details>
+          <details><summary><span class="qn">Q4</span><span>voice ID는 무엇에 묶이고, 어디에 쓰나?</span></summary><div class="answer">목소리를 만들 때 쓴 API 키에 묶인다. Gemini API에서 그 목소리로 음성을 만들 때 쓴다.</div></details>
+          <details><summary><span class="qn">Q5</span><span>관리형 에이전트가 음성 메모를 처리하게 하려면 무엇을 주나? 왜 그래야 하나?</span></summary><div class="answer">Gemini API dev skills, 전사·음성 생성 스크립트, Gemini API 키 자격 증명을 준다. 에이전트가 아직 텍스트와 이미지만 받아서다. 샌드박스가 그냥 Linux 환경이라 이렇게 기능을 늘릴 수 있다.</div></details>
+          <details><summary><span class="qn">Q6</span><span>Gemini Live API의 연결 방식과 주고받는 것은?</span></summary><div class="answer">상태를 유지하는 WebSocket이다. 텍스트, 오디오, 영상 프레임을 실시간으로 보낸다. 텍스트 전사와 실시간 오디오를 받는다.</div></details>
+          <details><summary><span class="qn">Q7</span><span>확장 사고 버전은 어떤 구조이고, Arena 선호 Elo에서 어떤 의외의 결과가 나왔나?</span></summary><div class="answer">앞의 네이티브 오디오 모델이 대화를 잇고, 뒤의 텍스트 추론 모델이 생각한다. 블라인드 비교에서 사람들은 확장 사고를 켠 쪽을 덜 선호했다. 발표자는 그 원인을 이 구조에서 찾았다.</div></details>
+          <details><summary><span class="qn">Q8</span><span>Live 모델과 관리형 에이전트를 어떻게 묶나?</span></summary><div class="answer">Live 모델에 관리형 에이전트를 부르는 함수 호출을 준다. 에이전트가 흘려보내는 응답과 생각 토큰을 대화에 끼워 넣는다. 그러면 Live 모델이 진행 상황을 실시간으로 말해 준다.</div></details>
+          <details><summary><span class="qn">Q9</span><span>임시 토큰을 쓰면 무엇이 달라지나?</span></summary><div class="answer">클라이언트가 Live API에 바로 연결한다. 함수 호출과 도구 호출도 클라이언트 앱 안에서 바로 처리할 수 있다.</div></details>
+          <details><summary><span class="qn">Q10</span><span>라이브 주크박스 DJ 시연이 보여 준 패턴은?</span></summary><div class="answer">앞에서는 빠른 실시간 대화를 이어 가고, 뒤에서는 비동기 작업(여기서는 Lyria 요청)을 돌린다. 그 자리에 관리형 에이전트의 코딩 작업을 넣어도 같은 구조다.</div></details>
+          <details><summary><span class="qn">Q11</span><span>회의실의 여러 사람 말을 모아 구현하는 앱은 어떻게 만들 수 있다고 했나?</span></summary><div class="answer">Gemini Live가 화자를 구분하며 대화 내내 정보를 모은다. 끝에 도구 호출로 구현 계획을 만들거나, 이론상 말하는 동안 실시간으로 만든다.</div></details>
+          <details><summary><span class="qn">Q12</span><span>캐스케이드가 아직 나은 경우와, 발표자가 본 격차의 정체는?</span></summary><div class="answer">각 단계를 깊이 들여다보고 통제해야 하는 기업용 앱이다. 격차는 지연만이 아니다. 관측성, 가드레일, 도구 호출 안정성 같은 도구가 아직 부족하다.</div></details>
+        </div>
+      </section>
+
+      <!-- 15 -->
+      <section id="apply">
+        <header><span class="num">15</span><h2>내 프로젝트에 적용하기</h2><p class="muted">발표 내용을 실행 항목으로 바꾼 것이다. 체크 표시는 이 브라우저에만 저장된다.</p></header>
+        <ul class="checklist">
+          <li><label><input type="checkbox" id="c1"><span>음성 입력이 들어가는 곳에 스마트 전사를 써 본다<span class="how">확인: 말하다 고친 부분이 최종 텍스트에서 정리되는가</span></span></label></li>
+          <li><label><input type="checkbox" id="c2"><span>목소리 프롬프트에 나이·억양·역할과 함께 말할 언어를 적는다<span class="how">후보 세 개 중 하나를 골라 voice ID로 저장한다</span></span></label></li>
+          <li><label><input type="checkbox" id="c3"><span>voice ID를 만든 API 키가 무엇인지 기록해 둔다<span class="how">ID가 그 키에 묶여 있다</span></span></label></li>
+          <li><label><input type="checkbox" id="c4"><span>에이전트 샌드박스에 Gemini API dev skills, 전사·TTS 스크립트, API 키 자격 증명을 넣는다<span class="how">확인: 음성 메모를 올리면 전사된 텍스트가 에이전트에 넘어가는가</span></span></label></li>
+          <li><label><input type="checkbox" id="c5"><span>Gemini Live API examples 저장소의 예제를 하나 돌려 본다<span class="how">임시 토큰으로 클라이언트에서 바로 연결하는 방식</span></span></label></li>
+          <li><label><input type="checkbox" id="c6"><span>Live 모델에 원격 에이전트를 부르는 도구를 주고, 진행 상황을 대화에 끼워 넣는다<span class="how">확인: 에이전트가 일하는 동안에도 대화가 끊기지 않는가</span></span></label></li>
+          <li><label><input type="checkbox" id="c7"><span>시간이 걸리는 일은 비동기 도구 호출로 뺀다<span class="how">곡 생성, 코딩 작업처럼 대화를 붙잡는 일</span></span></label></li>
+          <li><label><input type="checkbox" id="c8"><span>캐스케이드와 네이티브 오디오 중 고르기 전에 요구 사항을 적는다<span class="how">관측성, 가드레일, 도구 호출 안정성, 답을 실시간으로 고쳐 써야 하는지</span></span></label></li>
+        </ul>
+      </section>
+
+      <!-- 16 -->
+      <section id="glossary">
+        <header><span class="num">16</span><h2>용어 정리</h2></header>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>용어</th><th>뜻</th></tr></thead>
+            <tbody>
+              <tr><td>멀티모달</td><td>Multimodality. 텍스트, 이미지, 영상, 오디오 같은 여러 형태의 입력을 한 모델이 함께 다루는 것</td></tr>
+              <tr><td>전사</td><td>Transcription. 말소리를 글로 받아쓰는 것</td></tr>
+              <tr><td>스마트 전사</td><td>Smart transcription. 말한 그대로가 아니라 정정을 반영해 하려던 말을 남기는 전사</td></tr>
+              <tr><td>TTS</td><td>Text-to-speech. 글을 음성으로 바꾸는 것</td></tr>
+              <tr><td>목소리 설계</td><td>Voice design. 글로 된 설명으로 새 목소리를 만드는 기능</td></tr>
+              <tr><td>voice ID</td><td>저장한 목소리를 API에서 부를 때 쓰는 식별자. 만들 때 쓴 API 키에 묶인다</td></tr>
+              <tr><td>관리형 에이전트</td><td>Managed agent. 실행 환경까지 제공자가 관리해 주는 에이전트. 이 시리즈 앞 세션에서 다뤘다</td></tr>
+              <tr><td>skill</td><td>에이전트에게 특정 작업을 하는 방법을 알려 주는 지침과 스크립트 묶음</td></tr>
+              <tr><td>샌드박스</td><td>에이전트가 코드를 실행하는 격리된 환경. 여기서는 Linux 환경이다</td></tr>
+              <tr><td>자격 증명</td><td>Credential. API 키처럼 외부 서비스에 접근할 권한을 증명하는 값</td></tr>
+              <tr><td>네이티브 오디오</td><td>Native audio. 텍스트로 바꾸지 않고 소리를 직접 듣고 말하는 모델 방식</td></tr>
+              <tr><td>WebSocket</td><td>연결을 열어 둔 채 양쪽이 계속 데이터를 주고받는 통신 방식</td></tr>
+              <tr><td>상태 유지</td><td>Stateful. 연결이 이어지는 동안 앞의 대화 내용을 기억하는 방식</td></tr>
+              <tr><td>확장 사고</td><td>Extended thinking. 여기서는 대화하는 오디오 모델 뒤에 추론 모델을 붙여 더 깊이 생각하게 한 버전</td></tr>
+              <tr><td>오케스트레이션</td><td>Orchestration. 여러 모델이나 에이전트를 묶어 일을 나눠 맡기는 것</td></tr>
+              <tr><td>함수 호출 · 도구 호출</td><td>Function call · Tool call. 모델이 미리 정해 둔 함수나 외부 도구를 부르도록 요청하는 것</td></tr>
+              <tr><td>임시 토큰</td><td>Ephemeral token. 짧은 시간만 유효한 접속 토큰. 실제 API 키를 클라이언트에 넣지 않고도 바로 연결하게 해 준다</td></tr>
+              <tr><td>Arena 선호 Elo</td><td>사람이 이름을 가린 결과들을 비교해 고른 기록으로 매기는 상대 점수</td></tr>
+              <tr><td>캐스케이드</td><td>Cascaded pipeline. 전사 → 텍스트 추론 → 음성 합성처럼 모델을 차례로 잇는 구조</td></tr>
+              <tr><td>전이중</td><td>Full duplex. 양쪽이 동시에 말하고 들을 수 있는 방식</td></tr>
+              <tr><td>관측성</td><td>Observability. 시스템 안에서 무슨 일이 일어나는지 기록하고 들여다볼 수 있는 정도</td></tr>
+              <tr><td>가드레일</td><td>Guardrails. 모델의 입력과 출력이 정해진 범위를 벗어나지 않게 막는 장치</td></tr>
+              <tr><td>비동기 작업</td><td>결과를 기다리지 않고 시작해 두고, 그동안 다른 일을 계속하는 작업</td></tr>
+              <tr><td>remix</td><td>AI Studio에서 남이 만든 앱을 복사해 내 것으로 고치는 기능</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 17 -->
+      <section id="timeline">
+        <header><span class="num">17</span><h2>영상 타임라인</h2></header>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>위치</th><th>내용</th></tr></thead>
+            <tbody>
+              <tr><td><span class="ts">00:00</span></td><td>발표자 소개, 오디오 영역 개요</td></tr>
+              <tr><td><span class="ts">00:40</span></td><td>멀티모달: 이미지·영상·오디오 이해</td></tr>
+              <tr><td><span class="ts">02:10</span></td><td>원격 에이전트에 음성 더하기</td></tr>
+              <tr><td><span class="ts">03:20</span></td><td>Gemini 3.5 Transcribe 소개</td></tr>
+              <tr><td><span class="ts">04:20</span></td><td>AI Studio 앱 열기</td></tr>
+              <tr><td><span class="ts">05:00</span></td><td>바리스타 주문 시연: 그대로 전사와 스마트 전사</td></tr>
+              <tr><td><span class="ts">05:50</span></td><td>Antigravity에서 음성 메모로 코딩</td></tr>
+              <tr><td><span class="ts">06:20</span></td><td>관리형 에이전트에 음성 입력 붙이기</td></tr>
+              <tr><td><span class="ts">07:20</span></td><td>Gemini 3.8 Flash TTS, Flash-Lite TTS</td></tr>
+              <tr><td><span class="ts">07:50</span></td><td>TTS 소개 영상</td></tr>
+              <tr><td><span class="ts">09:00</span></td><td>발음 벤치마크</td></tr>
+              <tr><td><span class="ts">09:40</span></td><td>AI Studio에서 써 보기</td></tr>
+              <tr><td><span class="ts">10:10</span></td><td>목소리 설계 시연</td></tr>
+              <tr><td><span class="ts">11:20</span></td><td>Gemini macOS 앱의 받아쓰기</td></tr>
+              <tr><td><span class="ts">12:30</span></td><td>결과: 프롬프트는 구체적으로</td></tr>
+              <tr><td><span class="ts">13:20</span></td><td>voice ID 저장</td></tr>
+              <tr><td><span class="ts">13:40</span></td><td>dev skills로 에이전트 확장, Antigravity IDE</td></tr>
+              <tr><td><span class="ts">15:00</span></td><td>관리형 에이전트는 아직 오디오를 직접 못 다룬다</td></tr>
+              <tr><td><span class="ts">16:30</span></td><td>Gemini 3.8 Live와 확장 사고 버전</td></tr>
+              <tr><td><span class="ts">17:10</span></td><td>Live API: 상태를 유지하는 WebSocket</td></tr>
+              <tr><td><span class="ts">17:40</span></td><td>벤치마크: Arena 선호 Elo, 비용</td></tr>
+              <tr><td><span class="ts">19:00</span></td><td>한 턴씩 vs 앞뒤로 나눈 구조</td></tr>
+              <tr><td><span class="ts">20:00</span></td><td>Live 모델과 관리형 에이전트 묶기</td></tr>
+              <tr><td><span class="ts">21:00</span></td><td>ai.studio/live 시연</td></tr>
+              <tr><td><span class="ts">22:20</span></td><td>자막 비어 있음 (24:20까지)</td></tr>
+              <tr><td><span class="ts">24:20</span></td><td>앱에 넣기: GitHub 예제, 임시 토큰</td></tr>
+              <tr><td><span class="ts">25:00</span></td><td>Antigravity의 실시간 대화</td></tr>
+              <tr><td><span class="ts">26:10</span></td><td>Live API 전용 skills</td></tr>
+              <tr><td><span class="ts">27:10</span></td><td>음악 생성 모델</td></tr>
+              <tr><td><span class="ts">27:30</span></td><td>라이브 주크박스 DJ 소개</td></tr>
+              <tr><td><span class="ts">28:30</span></td><td>DJ 시연</td></tr>
+              <tr><td><span class="ts">29:30</span></td><td>실시간 대화 + 비동기 작업</td></tr>
+              <tr><td><span class="ts">31:20</span></td><td>질의응답 시작</td></tr>
+              <tr><td><span class="ts">32:30</span></td><td>Q: 회의실의 여러 화자</td></tr>
+              <tr><td><span class="ts">34:20</span></td><td>Q: 더 빠른 처리 등급</td></tr>
+              <tr><td><span class="ts">36:00</span></td><td>Q: 캐스케이드 vs 실시간 네이티브 오디오</td></tr>
+              <tr><td><span class="ts">38:50</span></td><td>격차는 지연보다 도구</td></tr>
+              <tr><td><span class="ts">39:50</span></td><td>마무리: 멀티모달</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+    </div>
+
+    <footer class="end">
+      <span>같은 폴더의 다른 노트는 ai-engineer-digest/notes 에 있다.</span>
+    </footer>
+  </main>
+</div>
+
+<script>
+// Remember checklist state per viewer; page works without storage.
+document.querySelectorAll('.checklist input[type="checkbox"]').forEach(box => {
+  const key = 'G1vNAkHrKIQ:' + box.id;
+  try { box.checked = localStorage.getItem(key) === '1'; } catch (e) {}
+  box.addEventListener('change', () => {
+    try { localStorage.setItem(key, box.checked ? '1' : '0'); } catch (e) {}
+  });
+});
+</script>
+</body>
+</html>
