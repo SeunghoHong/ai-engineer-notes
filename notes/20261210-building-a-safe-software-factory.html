@@ -1,0 +1,632 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>안전한 소프트웨어 공장 노트</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: one reading column (~68ch); on wide screens a sticky contents rail sits to its left */
+:root {
+  --bg: #F4F6F7;
+  --surface: #FFFFFF;
+  --ink: #17212B;
+  --muted: #586571;
+  --line: #D9E0E4;
+  --accent: #0B6B76;
+  --accent-soft: #DFEFF0;
+  --code-bg: #ECF0F2;
+  --bar-context: #A9B5BD;
+  --crit: #AF241C; --crit-bg: #FADFDC;
+  --font-display: "Gowun Batang", "AppleMyungjo", "Nanum Myeongjo", serif;
+  --font-body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --step--1: 0.875rem;
+  --step-0: 1rem;
+  --step-1: 1.2rem;
+  --step-2: 1.5rem;
+  --step-3: 2.1rem;
+  --radius: 8px;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0F151A; --surface: #161F26; --ink: #E3E9ED; --muted: #98A6B0; --line: #2A3640;
+    --accent: #5CC2CC; --accent-soft: #143238; --code-bg: #1B262E;
+    --bar-context: #4E5D68;
+    --crit: #FF8B82; --crit-bg: #3F1F1D;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0F151A; --surface: #161F26; --ink: #E3E9ED; --muted: #98A6B0; --line: #2A3640;
+  --accent: #5CC2CC; --accent-soft: #143238; --code-bg: #1B262E;
+  --bar-context: #4E5D68;
+  --crit: #FF8B82; --crit-bg: #3F1F1D;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: var(--step-0);
+  line-height: 1.75;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+.page {
+  max-width: 72rem;
+  margin: 0 auto;
+  padding-inline: 16px;
+  padding-block: 40px 80px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 40px;
+}
+@media (min-width: 1080px) {
+  .page { grid-template-columns: 220px minmax(0, 46rem); justify-content: center; gap: 56px; }
+}
+
+/* ---------- contents rail ---------- */
+.toc { font-size: var(--step--1); }
+.toc h2 {
+  font-family: var(--font-body); font-size: 0.75rem; font-weight: 600;
+  letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin: 0 0 8px;
+}
+.toc ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; counter-reset: toc; }
+.toc li { counter-increment: toc; }
+.toc a {
+  display: grid; grid-template-columns: 2ch 1fr; gap: 8px;
+  padding: 4px 8px; border-radius: 6px; color: var(--ink); text-decoration: none;
+}
+.toc a::before { content: counter(toc); color: var(--muted); font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.toc a:hover { background: var(--accent-soft); }
+.toc a:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+@media (min-width: 1080px) {
+  .toc { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 24px); align-self: start; max-height: calc(100vh - 48px); overflow-y: auto; }
+}
+@media (max-width: 1079px) {
+  .toc { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); padding: 16px; }
+  .toc ol { grid-template-columns: repeat(auto-fill, minmax(min(12rem, 100%), 1fr)); }
+}
+
+/* ---------- type ---------- */
+main { min-width: 0; }
+h1, h2, h3 { font-family: var(--font-display); font-weight: 700; line-height: 1.35; text-wrap: balance; margin: 0; }
+h1 { font-size: var(--step-3); letter-spacing: -0.01em; }
+h2 { font-size: var(--step-2); }
+h3 { font-size: var(--step-1); }
+p { margin: 0; max-width: 68ch; }
+a { color: var(--accent); text-underline-offset: 3px; }
+a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 2px; }
+strong { font-weight: 600; }
+code {
+  font-family: var(--font-mono); font-size: 0.9em;
+  background: var(--code-bg); padding: 1px 5px; border-radius: 4px;
+}
+.eyebrow { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.ts {
+  font-family: var(--font-mono); font-size: 0.8rem; font-weight: 500; color: var(--accent);
+  background: var(--accent-soft); padding: 1px 6px; border-radius: 4px; white-space: nowrap;
+  vertical-align: middle; font-variant-numeric: tabular-nums;
+}
+.en { font-family: var(--font-mono); font-size: max(0.82em, 12px); color: var(--muted); }
+.muted { color: var(--muted); }
+.note { font-size: var(--step--1); color: var(--muted); }
+
+/* ---------- sections ---------- */
+.flow { display: grid; gap: 16px; }
+section { display: grid; gap: 16px; padding-top: 40px; scroll-margin-top: 16px; }
+section + section { border-top: 1px solid var(--line); }
+section > header { display: grid; gap: 6px; }
+section > header .num { font-family: var(--font-mono); font-size: var(--step--1); color: var(--muted); }
+ul.plain, ol.plain { margin: 0; padding-left: 1.3em; display: grid; gap: 6px; max-width: 68ch; }
+
+/* ---------- hero ---------- */
+.hero { display: grid; gap: 16px; padding-bottom: 8px; }
+.hero .lead { font-size: var(--step-1); line-height: 1.6; }
+.source { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: var(--step--1); color: var(--muted); }
+
+.summary {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 20px; display: grid; gap: 12px;
+}
+.summary ol { margin: 0; padding-left: 1.3em; display: grid; gap: 8px; }
+
+/* ---------- bar charts ---------- */
+figure { margin: 0; }
+.chart {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 16px 20px; display: grid; gap: 14px; min-width: 0;
+}
+.chart .chart-title { font-weight: 600; font-size: var(--step--1); }
+.chart .rows { display: grid; gap: 12px; }
+.chart .row { display: grid; gap: 4px; }
+.chart .row-head { display: flex; justify-content: space-between; gap: 12px; font-size: var(--step--1); }
+.chart .row-head .val { font-family: var(--font-mono); font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.chart .track { position: relative; height: 14px; }
+.chart .fill {
+  position: absolute; left: 0; top: 0; bottom: 0; border-radius: 0 4px 4px 0;
+  background: var(--bar-context);
+}
+.chart .fill.key { background: var(--accent); }
+.chart .fill:hover { filter: brightness(1.08); }
+.chart .baseline {
+  position: absolute; top: -4px; bottom: -4px; width: 0; border-left: 2px dashed var(--muted);
+}
+.chart .axis { display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); border-top: 1px solid var(--line); padding-top: 4px; }
+.chart .caption { font-size: 0.8rem; color: var(--muted); }
+
+/* ---------- cards ---------- */
+.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr)); gap: 12px; }
+.card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 16px; display: grid; gap: 8px; align-content: start; min-width: 0;
+}
+.card .tag { font-family: var(--font-mono); font-weight: 500; font-size: var(--step--1); color: var(--muted); }
+.card ul { margin: 0; padding-left: 1.2em; display: grid; gap: 4px; }
+.card .verdict { font-size: var(--step--1); border-top: 1px solid var(--line); padding-top: 8px; }
+.card .verdict b { color: var(--accent); font-weight: 600; }
+
+/* ---------- tables ---------- */
+.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: var(--step--1); line-height: 1.6; }
+th, td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+tr:last-child td { border-bottom: 0; }
+th { font-weight: 600; color: var(--muted); background: var(--code-bg); white-space: nowrap; }
+td:first-child { font-weight: 600; }
+
+/* ---------- callouts ---------- */
+.callout {
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); background: var(--accent-soft);
+  padding: 12px 16px; border-radius: var(--radius); display: grid; gap: 6px; max-width: 68ch;
+}
+.callout.warn { border-color: color-mix(in srgb, var(--crit) 35%, transparent); background: var(--crit-bg); }
+.callout .title { font-weight: 600; }
+
+/* ---------- shift diagram ---------- */
+.shift { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 12px; align-items: stretch; }
+.shift > div { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; display: grid; gap: 6px; align-content: start; min-width: 0; }
+.shift > div.to { border-color: var(--accent); }
+.shift .arrow { align-self: center; color: var(--muted); font-size: 1.4rem; }
+.shift .tag { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); letter-spacing: 0.04em; }
+.shift .to .tag { color: var(--accent); }
+@media (max-width: 560px) {
+  .shift { grid-template-columns: minmax(0, 1fr); }
+  .shift .arrow { justify-self: center; transform: rotate(90deg); }
+}
+
+/* ---------- quote ---------- */
+blockquote {
+  margin: 0; padding: 4px 0 4px 20px; border-left: 1px solid var(--line); max-width: 68ch;
+  font-family: var(--font-display); font-size: var(--step-1); line-height: 1.6;
+}
+blockquote cite { display: block; margin-top: 6px; font-family: var(--font-body); font-size: var(--step--1); font-style: normal; color: var(--muted); }
+
+/* ---------- quiz ---------- */
+.quiz { display: grid; gap: 8px; }
+details { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+summary { cursor: pointer; padding: 12px 16px; font-weight: 500; list-style: none; display: grid; grid-template-columns: 2.5rem minmax(0, 1fr); gap: 4px; }
+summary::-webkit-details-marker { display: none; }
+summary .qn { font-family: var(--font-mono); color: var(--accent); }
+summary:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: var(--radius); }
+details[open] summary { border-bottom: 1px solid var(--line); }
+details .answer { padding: 12px 16px 14px calc(16px + 2.5rem + 4px); }
+@media (max-width: 480px) { details .answer { padding-left: 16px; } }
+
+/* ---------- checklist ---------- */
+.checklist { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.checklist label { display: grid; grid-template-columns: 1.25rem minmax(0, 1fr); gap: 10px; align-items: start; padding: 10px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); cursor: pointer; }
+.checklist input { margin: 5px 0 0; accent-color: var(--accent); width: 1rem; height: 1rem; }
+.checklist input:checked + span { color: var(--muted); text-decoration: line-through; }
+.checklist .how { display: block; font-size: var(--step--1); color: var(--muted); text-decoration: none; }
+
+footer.end { padding-top: 40px; border-top: 1px solid var(--line); margin-top: 40px; display: grid; gap: 8px; font-size: var(--step--1); color: var(--muted); }
+</style>
+</head>
+<body>
+<nav style="max-width:72rem;margin:0 auto;padding:16px 16px 0;font-size:0.9375rem"><a href="../index.html">전체 노트 목록</a></nav>
+<div class="page">
+
+  <nav class="toc" aria-label="목차">
+    <h2>목차</h2>
+    <ol>
+      <li><a href="#factory">소프트웨어 공장이란</a></li>
+      <li><a href="#bottleneck">자동화는 병목을 따라간다</a></li>
+      <li><a href="#safe">공장을 안전하게 만드는 법</a></li>
+      <li><a href="#loop1">루프 1: PR 검사</a></li>
+      <li><a href="#gate">머지 관문은 증거로 연다</a></li>
+      <li><a href="#delegate">자동 승인과 자동 머지</a></li>
+      <li><a href="#loop2">루프 2: 배포 후 검증</a></li>
+      <li><a href="#loop3">루프 3: 유지보수</a></li>
+      <li><a href="#loop4">루프 4: 지식</a></li>
+      <li><a href="#human">사람이 남는 자리</a></li>
+      <li><a href="#recap">핵심 정리</a></li>
+      <li><a href="#quiz">점검 퀴즈</a></li>
+      <li><a href="#apply">내 팀에 적용하기</a></li>
+      <li><a href="#glossary">용어 정리</a></li>
+      <li><a href="#timeline">영상 타임라인</a></li>
+    </ol>
+  </nav>
+
+  <main>
+    <header class="hero">
+      <span class="eyebrow">학습 노트 · AI Engineer 발표 · 2026-12-10 · 15분 · 영어 발표 한글 정리</span>
+      <h1>안전한 소프트웨어 공장을 짓는 네 개의 루프</h1>
+      <p class="lead">AI가 개발 과정의 모든 단계를 자동화하면 코드는 넘쳐나지만 그 코드를 믿을 근거는 부족해진다. 발표자는 검증 루프 네 개를 겹쳐 쌓아 그 근거를 만들자고 제안한다.</p>
+      <div class="source">
+        <span>원본 영상: <a href="https://www.youtube.com/watch?v=c3Zw3I_aowU" target="_blank" rel="noopener">Building a Safe Software Factory</a></span>
+        <span>발표: Andrew Finch (Sonar 스태프 소프트웨어 엔지니어)</span>
+      </div>
+      <p class="note">영어 발표의 자동 자막을 바탕으로 한글로 정리했다. 주장은 모두 발표자의 것이고 원 출처를 따로 확인하지는 않았다. 이 발표에는 비교할 수치가 나오지 않아 차트는 없다. 자막이 중간에 끊긴 문장은 앞뒤 문맥으로 이었다. <span class="ts">mm:ss</span>는 영상 위치다.</p>
+    </header>
+
+    <div class="summary" style="margin-top:24px">
+      <span class="eyebrow">3분 요약</span>
+      <ol>
+        <li><strong>소프트웨어 공장</strong>은 계획, 구현, 리뷰, 배포, 모니터링이 모두 AI로 자동화된 개발 과정이다.</li>
+        <li>자동화는 병목을 따라 움직였다. 코딩이 자동화되자 <strong>병목은 리뷰로 옮겨 갔다.</strong></li>
+        <li>지금의 질문은 "어떻게 만드나"가 아니라 <strong>"나온 소프트웨어를 어떻게 믿나"</strong>다.</li>
+        <li>발표자의 답은 <strong>검증 루프를 여러 겹 쌓는 것</strong>이다. PR 검사, 배포 후 검증, 유지보수, 지식의 네 루프다.</li>
+        <li>머지 여부는 "테스트가 돌았다"가 아니라 <strong>기록된 증거</strong>를 팀의 기준과 대조해 정한다.</li>
+        <li>이걸 잘하는 팀은 위험이 낮은 변경부터 <strong>자동 승인, 자동 머지</strong>를 켠다. 사람은 위험한 변경에 시간을 쓴다.</li>
+        <li>사람은 사라지지 않는다. 공장은 불을 끄지 않고 <strong>어둑하게 켜 둔 채</strong> 돌아간다.</li>
+      </ol>
+    </div>
+
+    <div class="flow">
+
+      <!-- 1 -->
+      <section id="factory">
+        <header><span class="num">01</span><h2>소프트웨어 공장이란 <span class="ts">00:50</span></h2></header>
+        <p>발표자는 소프트웨어 공장<span class="en"> software factory</span>이 지금 업계에서 가장 뜨거운 유행어라고 말한다. 모두가 이야기하고 모두가 만들려 한다.</p>
+        <p>출발점은 AI 이전의 개발 과정이다. 발표자는 이 과정을 한 바퀴 도는 고리로 설명한다.</p>
+        <ol class="plain">
+          <li><strong>입력</strong>: 제품 기획서, 기능 요청, 티켓이 들어온다.</li>
+          <li><strong>계획</strong>: 일이 복잡하면 먼저 계획을 세운다.</li>
+          <li><strong>구현</strong>: 코드를 쓴다.</li>
+          <li><strong>리뷰</strong>: PR을 올린다. 리뷰와 CI를 거쳐 머지된다.</li>
+          <li><strong>배포</strong>: 프로덕션에 내보낸다.</li>
+          <li><strong>피드백</strong>: 사용자가 의견을 주거나 버그를 찾는다. 모니터링과 알림도 들어온다. 이것이 다시 입력이 된다.</li>
+        </ol>
+        <p>이 고리의 모든 단계에 AI가 들어간 상태를 발표자는 소프트웨어 공장이라고 부른다.</p>
+        <p class="note">발표자는 Sonar에서 AI 코드 리뷰 제품을 만든다. 자막에는 제품 이름이 "Guitar"로 적혀 있다. Gitar(추정)로 보이지만 확실하지 않다. 발표자는 그전에 Uber에서 운전자 운행 경험과 내비게이션을 맡았고, 헬스케어 스타트업 Forward에서도 일했다고 소개한다.</p>
+      </section>
+
+      <!-- 2 -->
+      <section id="bottleneck">
+        <header><span class="num">02</span><h2>자동화는 병목을 따라간다 <span class="ts">02:20</span></h2></header>
+        <p>발표자의 관찰은 단순하다. 에이전트 코딩 시대에 자동화는 병목이 생기는 곳마다 따라 들어갔다.</p>
+        <div class="shift" aria-label="병목의 이동">
+          <div><span class="tag">예전 병목</span><b>코드 작성</b><span class="muted">코딩 에이전트가 자동화했다</span></div>
+          <span class="arrow" aria-hidden="true">→</span>
+          <div class="to"><span class="tag">지금 병목</span><b>리뷰</b><span class="muted">AI 코드 리뷰 시스템이 들어오는 중이다</span></div>
+        </div>
+        <p>리뷰에서 끝나지 않는다. 발표자는 이제 거의 모든 단계에서 AI 시스템이 보인다고 말한다.</p>
+        <ul class="plain">
+          <li>모니터링</li>
+          <li>배포와 점진 배포 조절</li>
+          <li>티켓과 장애의 분류</li>
+          <li>계획</li>
+        </ul>
+      </section>
+
+      <!-- 3 -->
+      <section id="safe">
+        <header><span class="num">03</span><h2>공장을 안전하게 만드는 법 <span class="ts">03:20</span></h2></header>
+        <p>공장이 돌아가기 시작하면 질문이 바뀐다. 이 공장을 어떻게 안전하게 만드나. 발표자는 이 질문을 이렇게 풀어 쓴다. 검증 단계를 얼마나 넣어야 나온 소프트웨어를 믿을 수 있나. 믿는다는 것은 세 가지를 뜻한다.</p>
+        <ul class="plain">
+          <li>기대한 대로 동작한다</li>
+          <li>버그가 없다</li>
+          <li>보안 취약점이 없다</li>
+        </ul>
+        <blockquote>Code is abundant, confidence is not.<cite>Sonar CEO의 말이라고 발표자가 인용. 뜻: 코드는 넘쳐나지만 확신은 그렇지 않다. 자막에는 CEO 이름이 "Tarek"으로 적혀 있다</cite></blockquote>
+        <p>Sonar의 접근은 심층 방어<span class="en"> defense in depth</span>다. 방어막 하나에 기대지 않고 여러 겹을 쌓는다는 뜻이다. 여기서 한 겹은 루프 하나다. 발표자는 네 개를 소개한다.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>루프</th><th>언제 도나</th><th>무엇을 하나</th></tr></thead>
+            <tbody>
+              <tr><td>1. PR 검사</td><td>머지 전</td><td>PR을 여러 각도로 검사하고, 지적을 고치고, 다시 검사한다</td></tr>
+              <tr><td>2. 배포 후 검증</td><td>배포 후</td><td>프로덕션에서 코드가 기대대로 동작하는지 본다</td></tr>
+              <tr><td>3. 유지보수</td><td>일정에 따라 계속</td><td>코드베이스 전체를 훑고 고치는 PR을 연다</td></tr>
+              <tr><td>4. 지식</td><td>항상</td><td>회사 지식을 모아 다른 모든 루프에 넣어 준다</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="note">발표자는 AI 코드 리뷰와 코드 분석 제품을 파는 Sonar 소속이다. 검증 단계를 늘리자는 주장은 그 점을 감안해 읽자. 발표에서 특정 제품을 권하지는 않는다.</p>
+      </section>
+
+      <!-- 4 -->
+      <section id="loop1">
+        <header><span class="num">04</span><h2>루프 1: PR 검사 <span class="ts">04:50</span></h2></header>
+        <p>대부분의 팀이 이미 어떤 형태로든 갖고 있는 루프다. PR을 올리면 CI 검사와 코드 리뷰를 거친다. 요즘은 AI 리뷰도 붙는다.</p>
+        <p>여기에 자동화가 더 들어오고 있다. 에이전트가 리뷰 지적에 답해 수정을 올린다. 그러면 검사가 다시 돈다. PR이 초록불이 될 때까지 이 고리가 반복된다.</p>
+        <div class="callout">
+          <span class="title">왜 이 단계에 힘을 더 쏟나</span>
+          <span>이 시점에 문제를 잡는 비용이 머지한 뒤에 잡는 비용보다 싸다. 그래서 발표자는 흔히 하는 테스트와 코드 리뷰 너머로 검사를 넓히자고 한다.</span>
+        </div>
+
+        <h3>넓힐 수 있는 검사 열 가지 <span class="ts">05:50</span></h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>검사</th><th>무엇을 보나</th></tr></thead>
+            <tbody>
+              <tr><td>AI 코드 리뷰</td><td>모델이 변경을 읽고 문제를 지적한다</td></tr>
+              <tr><td>정적 분석</td><td>코드를 실행하지 않고 규칙으로 결함을 찾는다</td></tr>
+              <tr><td>기능 검증</td><td>티켓이 요구한 것을 PR이 실제로 해결했나</td></tr>
+              <tr><td>팀 규칙</td><td>팀이 정한 코딩 규칙과 모범 사례를 지켰나</td></tr>
+              <tr><td>지식 대조</td><td>회사 문서, 지난 리뷰, 지난 장애에서 배운 것에 어긋나지 않나</td></tr>
+              <tr><td>저장소 간 검사</td><td>이 PR 때문에 다른 저장소의 무언가가 깨지지 않나</td></tr>
+              <tr><td>PR 간 분석</td><td>열려 있는 다른 PR과 충돌하지 않나</td></tr>
+              <tr><td>보안 리뷰</td><td>취약점, 노출된 비밀 값, 의존성 문제가 없나</td></tr>
+              <tr><td>종단 간 테스트</td><td>웹 앱이라면 브라우저로 열어 눌러 보며 기대대로 동작하나</td></tr>
+              <tr><td>위험도 평가</td><td>영향 범위를 계산해 낮음, 중간, 높음으로 나눈다</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>마지막 항목인 위험도 평가는 쓰임이 하나 더 있다. <strong>사람이 이 PR을 봐야 하는지</strong>를 정하는 데 쓸 수 있다.</p>
+        <p>수정이 올라올 때마다 이 검사들은 다시 돈다. 발표자는 "적어도 어느 정도는"이라고 단서를 단다.</p>
+      </section>
+
+      <!-- 5 -->
+      <section id="gate">
+        <header><span class="num">05</span><h2>머지 관문은 증거로 연다 <span class="ts">07:40</span></h2></header>
+        <p>앞의 검사 결과는 모두 한 가지 결정으로 모인다. 이 PR을 머지해도 되나. 발표자는 이 결정 지점을 머지 관문<span class="en"> merge gate</span>이라고 부른다.</p>
+        <p>발표자가 강조하는 것은 관문을 여는 기준이다. 검사가 돌았다거나 통과했다는 사실만으로 열지 않는다. <strong>검사가 남긴 증거</strong>로 연다.</p>
+        <div class="shift" aria-label="머지 기준의 이동">
+          <div><span class="tag">약한 관문</span><b>"테스트가 돌았고 통과했다"</b><span class="muted">무엇을 확인했는지는 남지 않는다</span></div>
+          <span class="arrow" aria-hidden="true">→</span>
+          <div class="to"><span class="tag">강한 관문</span><b>"증거가 팀 기준을 충족한다"</b><span class="muted">증거를 PR에 기록하고 기준과 대조한다</span></div>
+        </div>
+        <p>발표자가 꼽은 증거는 네 가지다.</p>
+        <ul class="plain">
+          <li>코드 리뷰가 실제로 찾아낸 것</li>
+          <li>품질 관문<span class="en"> quality gate</span>의 결과</li>
+          <li>발견된 취약점</li>
+          <li>위험도 등급</li>
+        </ul>
+        <p>무엇이 머지 가능한 PR인지는 팀이 기준으로 정한다. 관문은 증거를 그 기준과 대조한다. 증거를 PR에 기록해 두면 관문이 훨씬 단단해진다고 발표자는 말한다.</p>
+      </section>
+
+      <!-- 6 -->
+      <section id="delegate">
+        <header><span class="num">06</span><h2>자동 승인과 자동 머지 <span class="ts">08:30</span></h2></header>
+        <p>발표자는 이 과정을 잘 갖춘 팀이 PR 리뷰 자동화에 점점 더 많은 신뢰를 맡긴다고 전한다. 맡기는 순서는 이렇다.</p>
+        <ol class="plain">
+          <li><strong>자동 머지 차단</strong>: 기준에 못 미치는 PR을 자동으로 막는다.</li>
+          <li><strong>자동 승인</strong>: 위험이 낮은 변경은 일부 경우에 자동으로 승인한다.</li>
+          <li><strong>자동 머지</strong>: 위험이 낮고 승인된 특정 종류의 PR은 자동으로 머지한다.</li>
+        </ol>
+        <p>얻는 것은 사람의 리뷰 시간이다. 사람은 그 시간을 위험이 높은 변경에 쓴다.</p>
+        <p class="note">발표자는 이런 팀이 얼마나 되는지, 결과가 어땠는지 수치로 말하지 않는다. 발표자가 본 흐름으로 읽자.</p>
+      </section>
+
+      <!-- 7 -->
+      <section id="loop2">
+        <header><span class="num">07</span><h2>루프 2: 배포 후 검증 <span class="ts">09:10</span></h2></header>
+        <p>발표자는 이 루프가 아직 초기 단계라고 먼저 밝힌다. 사람들이 온갖 방법을 실험하는 중이다.</p>
+        <p>생각은 이렇다. 코드가 배포되면 AI 시스템이 프로덕션의 로그, 트레이스, 지표를 읽는다. 그리고 코드가 기대한 대로 동작하는지 확인한다. 여기서 두 가지가 이어진다.</p>
+        <div class="pair">
+          <div class="card">
+            <span class="tag">에이전트 배포 조절 <span class="en">agentic rollout</span></span>
+            <p>에이전트가 다음 행동을 고른다.</p>
+            <ul>
+              <li>배포 대상을 넓힌다</li>
+              <li>되돌린다</li>
+              <li>기능 플래그를 끈다</li>
+            </ul>
+          </div>
+          <div class="card">
+            <span class="tag">AI 장애 모니터링</span>
+            <p>AI 시스템이 알림을 지켜본다.</p>
+            <ul>
+              <li>장애의 근본 원인을 찾도록 돕는다</li>
+              <li>장애를 고치도록 돕는다</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- 8 -->
+      <section id="loop3">
+        <header><span class="num">08</span><h2>루프 3: 유지보수 <span class="ts">10:10</span></h2></header>
+        <p>이 루프는 주된 개발 고리 옆에서 따로 돈다. 정해 둔 일정에 따라 코드베이스 전체를 계속 훑는다.</p>
+        <p>검사 내용은 PR 검사와 많이 겹친다. 코드 리뷰, 정적 분석, 보안 검사 등이다. 문제를 찾으면 고치는 PR<span class="en"> remediation PR</span>을 연다.</p>
+        <p>같은 검사를 왜 또 하나. PR 시점에는 잡을 수 없는 문제가 있기 때문이다. 발표자는 세 가지 예를 든다.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>PR에서 못 잡는 것</th><th>이유</th></tr></thead>
+            <tbody>
+              <tr><td>나중에 생긴 규칙</td><td>코드가 머지된 뒤에 새 규칙이 도입됐다</td></tr>
+              <tr><td>나중에 공개된 취약점</td><td>코드가 머지된 뒤에 새 취약점이 발표됐다</td></tr>
+              <tr><td>느린 표류 <span class="en">slow drift</span></td><td>중복과 복잡도가 조금씩 쌓인다. PR 하나만 봐서는 보이지 않는다</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 9 -->
+      <section id="loop4">
+        <header><span class="num">09</span><h2>루프 4: 지식 <span class="ts">11:20</span></h2></header>
+        <p>발표자는 이 루프를 "조금 특별한 루프"라고 부른다. 많은 회사에서 아주 중요해지고 있다고도 말한다.</p>
+        <p>회사에는 지식이 많다. 문서, 제품 기획서, 사업상의 결정 같은 것이다. 에이전트는 이 지식을 갖고 있을 때 일을 더 잘한다. 지식 루프가 하는 일은 세 단계다.</p>
+        <ol class="plain">
+          <li><strong>모은다</strong>: 여러 출처의 지식을 모은다. 지난 코드 리뷰와 지난 장애에서 배운 것도 포함한다.</li>
+          <li><strong>다듬는다</strong>: 모은 지식을 선별하고 정리한다.</li>
+          <li><strong>넣어 준다</strong>: 다른 모든 루프의 에이전트에게 공급한다.</li>
+        </ol>
+        <div class="callout">
+          <span class="title">가장 큰 효과는 코딩 에이전트에서 난다</span>
+          <span>코딩 에이전트가 이 지식을 갖고 있으면 첫 시도부터 문제가 적은 코드를 낼 가능성이 높다. 그러면 리뷰 단계에서 고치고 다시 검사하는 횟수가 줄어든다.</span>
+        </div>
+        <p>이 루프가 특별한 이유는 방향에 있다. 앞의 세 루프는 결과물을 검사한다. 지식 루프는 그 세 루프와 코딩 에이전트가 쓰는 재료를 채운다. 지난 리뷰와 장애가 다시 지식으로 돌아오기 때문에 다른 루프가 돌수록 이 루프도 풍부해진다.</p>
+      </section>
+
+      <!-- 10 -->
+      <section id="human">
+        <header><span class="num">10</span><h2>사람이 남는 자리 <span class="ts">12:40</span></h2></header>
+        <p>네 루프를 다 갖추면 불을 끄고 무인 공장<span class="en"> dark factory</span>을 돌려도 되나. 발표자의 답은 "아마 아니다, 지금은"이다.</p>
+        <blockquote>The factory runs dim, not dark.<cite>발표자의 표현. 뜻: 공장은 불을 끄지 않고 어둑하게 켜 둔 채 돌아간다</cite></blockquote>
+        <p>사람의 전문성이 꼭 필요한 곳에는 사람이 개입해야 한다. 발표자가 꼽은 자리는 여섯 곳이다.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>사람이 하는 일</th><th>내용</th></tr></thead>
+            <tbody>
+              <tr><td>위험한 코드 감사</td><td>위험도가 높은 변경을 직접 본다</td></tr>
+              <tr><td>증거 검증</td><td>기록된 증거가 맞는지, 실제로 기대대로 동작하는지 확인한다</td></tr>
+              <tr><td>예외 처리</td><td>되돌리기와 장애 같은 예외 상황을 다룬다</td></tr>
+              <tr><td>아키텍처 리뷰</td><td>발표자는 에이전트가 아직 이 일을 잘하지 못한다고 본다</td></tr>
+              <tr><td>"왜"를 공급</td><td>제품 의도, 절충, 사업상의 결정을 지식으로 남긴다. 이 지식이 모든 루프를 움직인다</td></tr>
+              <tr><td>공장 설계</td><td>공장 자체를 사람이 만든다</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>마지막 항목이 발표의 결론이다. 엔지니어는 소프트웨어를 만드는 사람에서 소프트웨어 공장 전체를 만드는 사람으로 옮겨 가고 있다.</p>
+      </section>
+
+      <!-- 11 -->
+      <section id="recap">
+        <header><span class="num">11</span><h2>핵심 정리</h2></header>
+        <ol class="plain">
+          <li>소프트웨어 공장은 입력, 계획, 구현, 리뷰, 배포, 피드백의 고리 전체에 AI가 들어간 상태다.</li>
+          <li>자동화는 병목을 따라간다. 코딩이 자동화되자 <strong>병목은 리뷰로 옮겨 갔다.</strong></li>
+          <li>남은 문제는 생산이 아니라 신뢰다. 발표자가 인용한 말로는 코드는 넘쳐나지만 확신은 그렇지 않다.</li>
+          <li>답은 심층 방어다. <strong>PR 검사, 배포 후 검증, 유지보수, 지식</strong>의 네 루프를 겹친다.</li>
+          <li>PR 단계에서 잡는 것이 머지 후보다 싸다. 그래서 검사를 열 가지로 넓힌다.</li>
+          <li>머지 관문은 "통과했다"가 아니라 <strong>PR에 기록된 증거</strong>를 팀 기준과 대조해 연다.</li>
+          <li>위험도 평가는 사람이 볼 PR을 고른다. 잘하는 팀은 낮은 위험부터 <strong>자동 승인과 자동 머지</strong>를 켠다.</li>
+          <li>배포 후 검증은 아직 초기다. 에이전트가 배포를 넓히거나 되돌리고, 장애 원인 찾기를 돕는다.</li>
+          <li>유지보수 루프는 PR에서 못 잡는 것을 잡는다. 나중에 생긴 규칙, 나중에 나온 취약점, 느린 표류다.</li>
+          <li>공장은 어둑하게 돈다. 사람은 <strong>위험 감사, 증거 검증, 예외 처리, 아키텍처, "왜", 공장 설계</strong>를 맡는다.</li>
+        </ol>
+      </section>
+
+      <!-- 12 -->
+      <section id="quiz">
+        <header><span class="num">12</span><h2>점검 퀴즈</h2><p class="muted">답을 먼저 떠올린 뒤 눌러서 확인한다.</p></header>
+        <div class="quiz">
+          <details><summary><span class="qn">Q1</span><span>발표자가 말하는 소프트웨어 공장은 무엇인가?</span></summary><div class="answer">입력, 계획, 구현, 리뷰, 배포, 피드백으로 이어지는 개발 고리의 모든 단계에 AI 시스템과 자동화가 들어간 상태다.</div></details>
+          <details><summary><span class="qn">Q2</span><span>병목은 어디에서 어디로 옮겨 갔나?</span></summary><div class="answer">코드 작성에서 리뷰로 옮겨 갔다. 코딩 에이전트가 작성을 자동화했기 때문이다. 그래서 AI 코드 리뷰가 들어오고 있다.</div></details>
+          <details><summary><span class="qn">Q3</span><span>공장이 "안전하다"는 것은 무슨 뜻인가?</span></summary><div class="answer">검증 단계가 충분해서 나온 소프트웨어를 믿을 수 있다는 뜻이다. 기대대로 동작하고, 버그가 없고, 보안 취약점이 없어야 한다.</div></details>
+          <details><summary><span class="qn">Q4</span><span>네 개의 루프는 무엇인가?</span></summary><div class="answer">PR 검사 루프, 배포 후 검증 루프, 유지보수 루프, 지식 루프다. 여러 겹을 쌓는 심층 방어 방식이다.</div></details>
+          <details><summary><span class="qn">Q5</span><span>PR 단계의 검사를 넓히자는 이유는?</span></summary><div class="answer">이 시점에 문제를 잡는 비용이 코드베이스에 머지된 뒤에 잡는 비용보다 싸기 때문이다.</div></details>
+          <details><summary><span class="qn">Q6</span><span>기능 검증, 저장소 간 검사, PR 간 분석은 각각 무엇을 보나?</span></summary><div class="answer">기능 검증은 티켓의 요구를 PR이 실제로 해결했는지 본다. 저장소 간 검사는 다른 저장소가 깨지지 않는지 본다. PR 간 분석은 열려 있는 다른 PR과 충돌하지 않는지 본다.</div></details>
+          <details><summary><span class="qn">Q7</span><span>위험도 평가의 결과는 어디에 쓰이나?</span></summary><div class="answer">영향 범위를 계산해 낮음, 중간, 높음으로 나눈다. 이 등급으로 사람이 그 PR을 봐야 하는지를 정할 수 있다. 머지 관문의 증거로도 들어간다.</div></details>
+          <details><summary><span class="qn">Q8</span><span>머지 관문을 "증거로 연다"는 말은 무슨 뜻인가?</span></summary><div class="answer">검사가 돌았다거나 통과했다는 사실만 보지 않는다. 리뷰가 찾은 것, 품질 관문 결과, 취약점, 위험도를 PR에 기록하고 팀이 정한 머지 기준과 대조한다.</div></details>
+          <details><summary><span class="qn">Q9</span><span>팀이 자동화에 신뢰를 맡기는 세 단계는?</span></summary><div class="answer">자동 머지 차단, 위험이 낮은 변경의 자동 승인, 위험이 낮고 승인된 특정 PR의 자동 머지다. 사람은 남는 시간을 위험이 높은 변경에 쓴다.</div></details>
+          <details><summary><span class="qn">Q10</span><span>유지보수 루프가 PR 검사와 같은 검사를 또 하는 이유는?</span></summary><div class="answer">PR 시점에는 잡을 수 없는 문제가 있어서다. 머지 뒤에 생긴 규칙, 머지 뒤에 공개된 취약점, 중복과 복잡도가 조금씩 쌓이는 느린 표류다.</div></details>
+          <details><summary><span class="qn">Q11</span><span>지식 루프가 리뷰 횟수를 줄이는 원리는?</span></summary><div class="answer">코딩 에이전트가 회사 지식을 갖고 있으면 첫 시도부터 문제가 적은 코드를 낸다. 그러면 리뷰에서 고치고 다시 검사하는 횟수가 줄어든다.</div></details>
+          <details><summary><span class="qn">Q12</span><span>"dim, not dark"는 무슨 뜻이고, 사람은 무엇을 맡나?</span></summary><div class="answer">공장을 완전 무인으로 돌리지는 않는다는 뜻이다. 사람은 위험한 코드 감사, 증거 검증, 되돌리기와 장애 같은 예외 처리, 아키텍처 리뷰, 제품 의도와 절충 같은 "왜"의 공급, 공장 설계를 맡는다.</div></details>
+        </div>
+      </section>
+
+      <!-- 13 -->
+      <section id="apply">
+        <header><span class="num">13</span><h2>내 팀에 적용하기</h2><p class="muted">발표 내용을 실행 항목으로 바꾼 것이다. 체크 표시는 이 브라우저에만 저장된다.</p></header>
+        <ul class="checklist">
+          <li><label><input type="checkbox" id="c1"><span>지금 PR 검사에 열 가지 중 무엇이 있는지 표시한다<span class="how">AI 리뷰, 정적 분석, 기능 검증, 팀 규칙, 지식, 저장소 간, PR 간, 보안, 종단 간 테스트, 위험도</span></span></label></li>
+          <li><label><input type="checkbox" id="c2"><span>"머지 가능한 PR"의 기준을 글로 정한다<span class="how">확인: 관문이 대조할 기준이 문서로 있는가</span></span></label></li>
+          <li><label><input type="checkbox" id="c3"><span>검사 결과를 증거로 PR에 기록한다<span class="how">리뷰가 찾은 것, 품질 관문 결과, 취약점, 위험도 등급</span></span></label></li>
+          <li><label><input type="checkbox" id="c4"><span>PR마다 위험도를 낮음, 중간, 높음으로 매긴다<span class="how">확인: 사람이 꼭 봐야 하는 PR이 구분되는가</span></span></label></li>
+          <li><label><input type="checkbox" id="c5"><span>자동화는 차단, 승인, 머지 순서로 연다<span class="how">위험이 낮은 변경부터 시작한다</span></span></label></li>
+          <li><label><input type="checkbox" id="c6"><span>티켓 요구와 PR을 대조하는 기능 검증을 넣는다<span class="how">확인: 티켓이 요구한 항목이 PR에서 모두 다뤄졌는가</span></span></label></li>
+          <li><label><input type="checkbox" id="c7"><span>코드베이스 전체를 일정에 따라 훑는다<span class="how">새 규칙, 새 취약점, 쌓이는 중복과 복잡도를 잡고 고치는 PR을 연다</span></span></label></li>
+          <li><label><input type="checkbox" id="c8"><span>배포 후 로그, 트레이스, 지표로 동작을 확인한다<span class="how">발표자도 초기 단계라고 했다. 작게 실험한다</span></span></label></li>
+          <li><label><input type="checkbox" id="c9"><span>지난 리뷰와 장애에서 배운 것을 에이전트가 읽게 모은다<span class="how">제품 의도, 절충, 사업상의 결정도 함께 남긴다</span></span></label></li>
+          <li><label><input type="checkbox" id="c10"><span>사람이 맡을 자리를 명시한다<span class="how">위험한 코드, 증거 검증, 되돌리기와 장애, 아키텍처</span></span></label></li>
+        </ul>
+      </section>
+
+      <!-- 14 -->
+      <section id="glossary">
+        <header><span class="num">14</span><h2>용어 정리</h2></header>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>용어</th><th>뜻</th></tr></thead>
+            <tbody>
+              <tr><td>소프트웨어 공장</td><td>Software factory. 개발 과정의 모든 단계가 AI로 자동화된 상태</td></tr>
+              <tr><td>개발 수명 주기</td><td>Software development lifecycle. 입력에서 배포, 피드백까지 이어지는 개발의 한 바퀴</td></tr>
+              <tr><td>병목</td><td>전체 흐름의 속도를 제한하는 가장 느린 단계</td></tr>
+              <tr><td>심층 방어</td><td>Defense in depth. 방어막 하나에 기대지 않고 여러 겹을 쌓는 방식</td></tr>
+              <tr><td>CI</td><td>코드가 올라올 때마다 빌드와 테스트를 자동으로 돌리는 체계</td></tr>
+              <tr><td>정적 분석</td><td>Static analysis. 코드를 실행하지 않고 규칙으로 결함을 찾는 검사</td></tr>
+              <tr><td>기능 검증</td><td>Functional validation. 티켓이 요구한 것을 PR이 실제로 해결했는지 보는 검사</td></tr>
+              <tr><td>종단 간 테스트</td><td>End-to-end testing. 사용자처럼 처음부터 끝까지 써 보며 확인하는 테스트</td></tr>
+              <tr><td>영향 범위</td><td>Blast radius. 변경이 잘못됐을 때 피해가 미치는 넓이</td></tr>
+              <tr><td>머지 관문</td><td>Merge gate. PR을 머지해도 되는지 정하는 결정 지점</td></tr>
+              <tr><td>품질 관문</td><td>Quality gate. 코드가 정해 둔 품질 기준을 넘었는지 판정하는 검사</td></tr>
+              <tr><td>자동 승인 / 자동 머지</td><td>Auto-approve / auto-merge. 사람 없이 PR을 승인하거나 합치는 것</td></tr>
+              <tr><td>점진 배포</td><td>Rollout. 새 버전을 일부 사용자부터 차츰 넓혀 가며 내보내는 것</td></tr>
+              <tr><td>되돌리기</td><td>Rollback. 배포한 변경을 이전 상태로 돌리는 것</td></tr>
+              <tr><td>기능 플래그</td><td>Feature flag. 배포 없이 기능을 켜고 끄는 스위치</td></tr>
+              <tr><td>트레이스</td><td>Trace. 요청 하나가 시스템을 지나간 경로를 기록한 것</td></tr>
+              <tr><td>고치는 PR</td><td>Remediation PR. 훑다가 찾은 문제를 고치려고 자동으로 여는 PR</td></tr>
+              <tr><td>느린 표류</td><td>Slow drift. 중복과 복잡도가 눈에 띄지 않게 조금씩 쌓이는 현상</td></tr>
+              <tr><td>무인 공장</td><td>Dark factory. 사람이 없어 불을 꺼 두고 돌리는 공장. 여기서는 사람 개입이 없는 개발</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 15 -->
+      <section id="timeline">
+        <header><span class="num">15</span><h2>영상 타임라인</h2></header>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>위치</th><th>내용</th></tr></thead>
+            <tbody>
+              <tr><td><span class="ts">00:10</span></td><td>발표자 소개: Sonar, Uber, Forward</td></tr>
+              <tr><td><span class="ts">00:50</span></td><td>소프트웨어 공장이라는 유행어</td></tr>
+              <tr><td><span class="ts">01:20</span></td><td>AI 이전의 개발 고리</td></tr>
+              <tr><td><span class="ts">02:20</span></td><td>자동화는 병목을 따라간다: 코딩에서 리뷰로</td></tr>
+              <tr><td><span class="ts">02:50</span></td><td>모든 단계에 들어오는 AI</td></tr>
+              <tr><td><span class="ts">03:20</span></td><td>질문: 공장을 어떻게 안전하게 만드나</td></tr>
+              <tr><td><span class="ts">03:40</span></td><td>"코드는 넘쳐나지만 확신은 그렇지 않다"</td></tr>
+              <tr><td><span class="ts">04:10</span></td><td>심층 방어와 네 개의 루프</td></tr>
+              <tr><td><span class="ts">04:50</span></td><td>루프 1: PR 검사</td></tr>
+              <tr><td><span class="ts">05:20</span></td><td>머지 전에 잡는 것이 싸다</td></tr>
+              <tr><td><span class="ts">05:50</span></td><td>넓힐 수 있는 검사 열 가지</td></tr>
+              <tr><td><span class="ts">07:20</span></td><td>위험도 평가와 사람이 볼 PR</td></tr>
+              <tr><td><span class="ts">07:40</span></td><td>머지 관문과 증거</td></tr>
+              <tr><td><span class="ts">08:30</span></td><td>자동 차단, 자동 승인, 자동 머지</td></tr>
+              <tr><td><span class="ts">09:10</span></td><td>루프 2: 배포 후 검증</td></tr>
+              <tr><td><span class="ts">09:50</span></td><td>에이전트 배포 조절과 AI 장애 모니터링</td></tr>
+              <tr><td><span class="ts">10:10</span></td><td>루프 3: 유지보수</td></tr>
+              <tr><td><span class="ts">10:50</span></td><td>PR에서 못 잡는 것: 새 규칙, 새 취약점, 느린 표류</td></tr>
+              <tr><td><span class="ts">11:20</span></td><td>루프 4: 지식</td></tr>
+              <tr><td><span class="ts">12:10</span></td><td>지식을 가진 코딩 에이전트와 줄어드는 리뷰 횟수</td></tr>
+              <tr><td><span class="ts">12:40</span></td><td>사람의 역할: 어둑하게 도는 공장</td></tr>
+              <tr><td><span class="ts">13:10</span></td><td>사람이 개입하는 자리</td></tr>
+              <tr><td><span class="ts">13:50</span></td><td>공장을 만드는 엔지니어, 마무리</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+    </div>
+
+    <footer class="end">
+      <span>같은 폴더의 다른 노트는 ai-engineer-digest/notes 에 있다.</span>
+    </footer>
+  </main>
+</div>
+
+<script>
+// Remember checklist state per viewer; page works without storage.
+document.querySelectorAll('.checklist input[type="checkbox"]').forEach(box => {
+  const key = 'c3Zw3I_aowU:' + box.id;
+  try { box.checked = localStorage.getItem(key) === '1'; } catch (e) {}
+  box.addEventListener('change', () => {
+    try { localStorage.setItem(key, box.checked ? '1' : '0'); } catch (e) {}
+  });
+});
+</script>
+</body>
+</html>
